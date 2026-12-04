@@ -65,8 +65,49 @@ let tapTimer;
 
 const calibrationTarget = 10;
 const tvDimensions = ['width', 'tv-height'];
+const calibrationStorageKey = 'optovision.lastCalibration.v1';
 let calibratedWidth;
 let measuredBarWidth;
+
+function restoreCalibration() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem(calibrationStorageKey));
+  } catch {
+    return;
+  }
+  if (!saved || !Number.isFinite(saved.effectiveWidth) || saved.effectiveWidth < calibrationTarget ||
+      !Number.isFinite(saved.width) || saved.width < Number($('width').min) ||
+      !Number.isFinite(saved.height) || saved.height < Number($('tv-height').min)) return;
+
+  $('width').value = saved.width;
+  $('tv-height').value = saved.height;
+  const distance = $('distance');
+  if (Number.isFinite(saved.distance)) {
+    distance.value = saved.distance;
+    if (!distance.checkValidity()) distance.value = distance.defaultValue;
+  }
+  calibratedWidth = saved.effectiveWidth;
+  $('calibration-status').textContent = 'Última calibração carregada deste dispositivo.';
+}
+
+function saveCalibration() {
+  const distance = $('distance');
+  const settings = {
+    width: $('width').valueAsNumber,
+    height: $('tv-height').valueAsNumber,
+    distance: distance.checkValidity() ? distance.valueAsNumber : null,
+    effectiveWidth: calibratedWidth,
+  };
+  try {
+    localStorage.setItem(calibrationStorageKey, JSON.stringify(settings));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+restoreCalibration();
 
 function effectiveWidth() {
   return calibratedWidth ?? Math.min($('width').valueAsNumber, $('tv-height').valueAsNumber * 1920 / 1080);
@@ -104,7 +145,11 @@ $('calibration-measurement').addEventListener('submit', event => {
   calibratedWidth = correctedWidth;
   measuredBarWidth = undefined;
   updateCalibrationMenu();
-  $('calibration-status').textContent = 'Medida aplicada. Exiba a barra novamente e confirme que ela mede 10 cm na TV. Depois, escolha o teste.';
+  const saved = saveCalibration();
+  const confirmation = saved
+    ? 'Medida aplicada e salva neste dispositivo.'
+    : 'Medida aplicada para esta sessão. O navegador não permitiu salvá-la.';
+  $('calibration-status').textContent = `${confirmation} Exiba a barra novamente e confirme que ela mede 10 cm na TV. Depois, escolha o teste.`;
   $('start').focus();
 });
 

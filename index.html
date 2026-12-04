@@ -40,11 +40,12 @@ small{display:block;color:#555}
 <label>Distância do paciente (m)
 <input id="distance" type="number" required value="5" min="0.5" max="20" step="0.1">
 </label>
-<label>TV (polegadas)
-<input id="tv" type="number" required value="43" min="10" max="150" step="0.1">
+<small>Meça a área visível da tela, sem a moldura.</small>
+<label>Largura da tela da TV (cm)
+<input id="width" type="number" inputmode="decimal" required placeholder="Ex. 95" min="10" step="any">
 </label>
-<label>Largura efetiva da imagem (cm)
-<input id="width" type="number" required value="95.2" min="10" max="400" step="any">
+<label>Altura da tela da TV (cm)
+<input id="tv-height" type="number" inputmode="decimal" required placeholder="Ex. 54" min="6" step="any">
 </label>
 <label>Teste
 <select id="mode">
@@ -59,7 +60,15 @@ small{display:block;color:#555}
 <option>Calibração</option>
 </select>
 </label>
-<button id="start">Iniciar apresentação</button>
+<p id="calibration-instructions" hidden>Com o iPhone na horizontal e espelhando a tela, exiba a barra e meça na TV a distância entre as duas marcas verticais. Depois mantenha a tela pressionada para voltar e digitar a medida.</p>
+<button id="start" type="button">Iniciar apresentação</button>
+<form id="calibration-measurement" hidden>
+<label>Comprimento da barra medido na TV (cm)
+<input id="bar-measurement" type="text" inputmode="decimal" required placeholder="Ex. 8,5" aria-describedby="calibration-status">
+</label>
+<button type="submit">Aplicar medida</button>
+</form>
+<p id="calibration-status" role="status" hidden></p>
 <h3>Comandos</h3>
 <p>Gire o iPhone para a horizontal.</p>
 <p>Para optótipos, a apresentação começa em 20/200 com três símbolos.</p>
@@ -70,7 +79,7 @@ small{display:block;color:#555}
 <p>No dial astigmático, deslize para os lados para alternar entre o círculo de estrias e o relógio de estrias triplas.</p>
 <p>No Ishihara, deslize para a esquerda para avançar ou para a direita para voltar à prancha anterior. Mantenha pressionado para abrir o menu.</p>
 <h3>Calibração</h3>
-<p>Selecione Calibração e meça a barra na TV. Ajuste a largura informada multiplicando-a pela medida obtida em centímetros e dividindo por 10. Repita até a barra medir 10 cm.</p>
+<p>Informe a largura e a altura da tela em centímetros e selecione <strong>Calibração</strong>. Após aplicar a medida da barra, exiba-a novamente para confirmar que ela mede 10 cm na TV.</p>
 <small>Protótipo não validado clinicamente. Letras, números e figuras demonstrativos.</small>
 </section>
 <script src="./app.js" defer></script>

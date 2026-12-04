@@ -63,11 +63,49 @@ let countIndex = 0;
 let showClockDial = false;
 let tapTimer;
 
-$('tv').addEventListener('input', event => {
-  const inches = event.target.valueAsNumber;
-  if (inches > 0) {
-    $('width').value = (inches * 2.54 * 16 / Math.sqrt(337)).toFixed(1);
+const calibrationTarget = 10;
+const tvDimensions = ['width', 'tv-height'];
+let calibratedWidth;
+let measuredBarWidth;
+
+function effectiveWidth() {
+  return calibratedWidth ?? Math.min($('width').valueAsNumber, $('tv-height').valueAsNumber * 1920 / 1080);
+}
+
+function updateCalibrationMenu() {
+  const calibrating = $('mode').value === 'Calibração';
+  $('start').textContent = calibrating ? 'Exibir barra de 10 cm' : 'Iniciar apresentação';
+  $('calibration-instructions').hidden = !calibrating;
+  $('calibration-measurement').hidden = !calibrating || measuredBarWidth === undefined;
+  $('calibration-status').hidden = !calibrating;
+}
+
+$('mode').addEventListener('change', updateCalibrationMenu);
+for (const id of tvDimensions) {
+  $(id).addEventListener('input', () => {
+    calibratedWidth = undefined;
+    measuredBarWidth = undefined;
+    $('calibration-status').textContent = '';
+    updateCalibrationMenu();
+  });
+}
+
+$('calibration-measurement').addEventListener('submit', event => {
+  event.preventDefault();
+  if (measuredBarWidth === undefined) return;
+  const value = $('bar-measurement').value.trim();
+  const measurement = /^\d+(?:[.,]\d+)?$/.test(value) ? Number(value.replace(',', '.')) : NaN;
+  const correctedWidth = measuredBarWidth * measurement / calibrationTarget;
+  if (!Number.isFinite(correctedWidth) || correctedWidth < calibrationTarget) {
+    $('calibration-status').textContent = 'Confira a medida em centímetros e digite um valor como 8,5.';
+    return;
   }
+
+  calibratedWidth = correctedWidth;
+  measuredBarWidth = undefined;
+  updateCalibrationMenu();
+  $('calibration-status').textContent = 'Medida aplicada. Exiba a barra novamente e confirme que ela mede 10 cm na TV. Depois, escolha o teste.';
+  $('start').focus();
 });
 
 function randomize(excludePrevious = false) {
@@ -158,7 +196,7 @@ function drawAmsler() {
 
 function drawChart() {
   const mode = $('mode').value;
-  const width = $('width').valueAsNumber;
+  const width = effectiveWidth();
   const distance = $('distance').valueAsNumber;
   const acuity = acuities[acuityIndex];
   const { numerator, denominator } = acuity;
@@ -172,8 +210,10 @@ function drawChart() {
 
   let drawing = `<rect width="1920" height="1080" fill="${paper}"/>`;
   if (mode === 'Calibração') {
-    const bar = 19200 / width;
-    drawing += `<path d="M${960 - bar / 2} 540h${bar}m-${bar} -25v50m${bar} -50v50" stroke="${ink}" stroke-width="4"/><text x="960" y="610" text-anchor="middle" font-size="36" fill="${ink}">10 cm</text>`;
+    const bar = 1920 * calibrationTarget / width;
+    drawing += `<path d="M${960 - bar / 2} 540h${bar}m-${bar} -25v50m${bar} -50v50" stroke="${ink}" stroke-width="4"/><text x="960" y="610" text-anchor="middle" font-size="36" fill="${ink}">Alvo: 10 cm</text>
+      <text x="960" y="665" text-anchor="middle" font-size="34">Meça entre as marcas verticais.</text>
+      <text x="960" y="714" text-anchor="middle" font-size="30">Mantenha pressionado para informar a medida.</text>`;
   } else if (mode === 'Fixação') {
     drawing += '<circle cx="960" cy="540" r="20" fill="white"/>';
   } else if (mode === 'Dial astigmático') {
@@ -224,17 +264,24 @@ function clearTap() {
 function showMenu() {
   clearTap();
   $('menu').hidden = false;
+  updateCalibrationMenu();
   $('start').focus();
 }
 
 $('start').onclick = () => {
-  const ishihara = $('mode').value === 'Ishihara';
-  if (!ishihara) {
-    const invalid = ['distance', 'width'].find(id => !$(id).checkValidity());
-    if (invalid) {
-      $(invalid).reportValidity();
-      return;
-    }
+  const mode = $('mode').value;
+  const ishihara = mode === 'Ishihara';
+  const hasOptotypes = Object.hasOwn(modes, mode);
+  const fields = hasOptotypes ? ['distance', ...tvDimensions] : mode === 'Calibração' ? tvDimensions : [];
+  const invalid = fields.find(id => !$(id).checkValidity());
+  if (invalid) {
+    $(invalid).reportValidity();
+    return;
+  }
+  if (mode === 'Calibração') {
+    measuredBarWidth = effectiveWidth();
+    $('bar-measurement').value = '';
+    $('calibration-status').textContent = '';
   }
   chart.toggleAttribute('hidden', ishihara);
   $('plate-error').hidden = true;

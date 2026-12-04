@@ -4,8 +4,8 @@ Protótipo de testes oftalmológicos para apresentação em TV. As letras, os n�
 
 ## Configuração e apresentação
 
-- Informe a distância do paciente e a diagonal da TV. A largura inicial considera uma tela 16:9.
-- Abra **Calibração** e meça a barra diretamente na TV. Multiplique a largura informada pela medida em centímetros e divida por 10. Repita até que a barra meça 10 cm. Refaça a medição se mudar a orientação, o zoom ou o espelhamento.
+- Com uma trena, meça a largura e a altura da área visível da TV, sem a moldura, e informe as duas medidas em centímetros. Informe também a distância do paciente em metros para os optótipos.
+- Com o iPhone na horizontal e o AirPlay ativo, escolha **Calibração → Exibir barra de 10 cm**. Meça na TV entre as duas marcas verticais, mantenha a tela pressionada para voltar ao menu, digite a medida obtida e toque em **Aplicar medida**. A medida corrige o tamanho dos optótipos e das próximas barras. Exiba a barra novamente para conferir os 10 cm. Repita a calibração se mudar o zoom, a orientação ou o espelhamento.
 - A apresentação de optótipos começa em 20/200 com três símbolos centralizados. O canto inferior direito mostra a acuidade em Snellen, decimal e logMAR. Letras Sloan e números têm desenhos vetoriais na mesma grade. O E gira em quatro direções. Círculo, quadrado, coração e casa têm centro vazado.
 - Deslize para cima para dificultar a leitura ou para baixo para facilitá-la. A cada mudança de acuidade, a nova linha de letras ou números é sorteada sem reutilizar símbolos da linha anterior.
 - Deslize para a direita para alternar o fundo preto e branco. Deslize para a esquerda para mostrar vermelho/verde, depois verde/vermelho e depois branco. Esses deslizes preservam a linha.

@@ -53,15 +53,14 @@ const plateCount = 24;
 let symbols = [];
 let plateIndex = 0;
 let gesture;
-const counts = [5, 3, 1];
-const startingCount = counts.indexOf(3);
-const dialPatternCount = 3;
+const counts = [3, 5, 1];
+const maxCount = Math.max(...counts);
 const startingAcuity = acuities.findIndex(({ denominator }) => denominator === 200);
 const tapInterval = 300;
 let presentation = 'normal';
 let acuityIndex = startingAcuity;
-let countIndex = startingCount;
-let dialPattern = 0;
+let countIndex = 0;
+let showClockDial = false;
 let tapTimer;
 
 $('tv').addEventListener('input', event => {
@@ -92,7 +91,7 @@ function randomize(excludePrevious = false) {
   if (shuffled[0] === symbols[0]) {
     [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
   }
-  symbols = Array.from({ length: counts[0] }, (_, index) => shuffled[index % shuffled.length]);
+  symbols = Array.from({ length: maxCount }, (_, index) => shuffled[index % shuffled.length]);
 }
 
 function optotype(mode, x, height, symbol) {
@@ -125,23 +124,25 @@ function optotypeGroup(mode, height, reduceCount) {
 }
 
 function drawDial() {
-  if (dialPattern === 2) {
-    return Array.from({ length: 13 }, (_, index) => {
-      const degrees = index * 15;
-      const angle = degrees * Math.PI / 180;
-      const x = 960 + 470 * Math.cos(angle);
-      const y = 720 - 470 * Math.sin(angle);
-      return `<line x1="960" y1="720" x2="${x}" y2="${y}" stroke="black" stroke-width="5"/>`;
+  if (!showClockDial) {
+    const rayCount = 50;
+    const rays = Array.from({ length: rayCount }, (_, index) => {
+      const angle = index * 360 / rayCount;
+      return `<line x1="72" y1="0" x2="430" y2="0" transform="rotate(${angle})"/>`;
     }).join('');
+    return `<g transform="translate(960 540)">
+      <g stroke="black" stroke-width="5" stroke-linecap="round">${rays}</g>
+      <text x="-450" y="0" text-anchor="end" dominant-baseline="central" font-size="48">180°</text>
+      <text x="450" y="0" dominant-baseline="central" font-size="48">0°</text>
+    </g>`;
   }
 
-  const rays = dialPattern === 0 ? 'M-12 -113V-386 M0 -113V-386 M12 -113V-386' : 'M0 -113V-386';
   return Array.from({ length: 12 }, (_, index) => {
     const hour = index + 1;
     const angle = hour * Math.PI / 6;
     const x = 960 + 443 * Math.sin(angle);
     const y = 540 - 443 * Math.cos(angle);
-    return `<path d="${rays}"
+    return `<path d="M-12 -113V-386 M0 -113V-386 M12 -113V-386"
       transform="translate(960 540) rotate(${hour * 30})" stroke="black" stroke-width="5"/>
       <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="40">${hour}</text>`;
   }).join('');
@@ -245,8 +246,8 @@ $('start').onclick = () => {
   } else {
     presentation = 'normal';
     acuityIndex = startingAcuity;
-    countIndex = startingCount;
-    dialPattern = 0;
+    countIndex = 0;
+    showClockDial = false;
     symbols = [];
     randomize();
     drawChart();
@@ -286,8 +287,7 @@ screen.addEventListener('pointerup', event => {
   }
   if (mode === 'Dial astigmático') {
     if (horizontalSwipe) {
-      const step = dx < 0 ? 1 : -1;
-      dialPattern = (dialPattern + step + dialPatternCount) % dialPatternCount;
+      showClockDial = !showClockDial;
       drawChart();
     }
     return;

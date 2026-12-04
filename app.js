@@ -190,12 +190,14 @@ function optotype(mode, x, height, symbol) {
   return `<path data-optotype="${symbol}" d="${path}" ${style} transform="translate(${x} 540) rotate(${angle}) scale(${scale}) translate(-2.5 -2.5)"/>`;
 }
 
-function optotypeGroup(mode, height, reduceCount) {
-  if (height > 900) return '';
+function optotypeGroup(mode, height, denominator) {
+  if (height > 900) {
+    return denominator === 800 ? optotype(mode, 960, height, symbols[0]) : '';
+  }
   const requestedCount = counts[countIndex];
   const width = 1680;
   const fits = count => height * (1 + (count - 1) * 1.1) <= width;
-  const count = reduceCount
+  const count = denominator >= 400
     ? [5, 3, 2, 1].find(candidate => candidate <= requestedCount && fits(candidate))
     : requestedCount;
   if (!count || !fits(count)) return '';
@@ -269,7 +271,7 @@ function drawChart() {
     if (duochrome) {
       drawing = `<rect width="960" height="1080" fill="${left}"/><rect x="960" width="960" height="1080" fill="${right}"/>`;
     }
-    const glyphs = optotypeGroup(mode, height, denominator >= 400);
+    const glyphs = optotypeGroup(mode, height, denominator);
     const decimal = numerator / denominator;
     const logMAR = Math.log10(denominator / numerator);
     drawing += `<g fill="${ink}" color="${ink}">

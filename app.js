@@ -1,4 +1,5 @@
 const $ = id => document.getElementById(id);
+const formatAcuity = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const denominators = [400, 200, 160, 125, 100, 80, 63, 50, 40, 32, 25, 20, 16, 12.5, 10];
 // Sloan letterforms drawn on a 5-unit grid with nominal 1-unit strokes.
 const sloan = {
@@ -107,12 +108,9 @@ function optotypeGroup(mode, height) {
   const availableSpacing = (width - height) / Math.max(1, count - 1);
   const spacing = Math.min(height * 2, availableSpacing);
   if (height > 900 || (count > 1 && spacing < height * 1.1)) return '';
-  const edge = 960 + ((count - 1) * spacing + height) / 2;
-  const labelY = edge > 1700 ? 540 + height / 2 + 42 : 540;
-  const glyphs = symbols.slice(0, count).map((symbol, index) =>
+  return symbols.slice(0, count).map((symbol, index) =>
     optotype(mode, 960 + (index - (count - 1) / 2) * spacing, height, symbol)
   ).join('');
-  return { glyphs, labelY };
 }
 
 function drawChart() {
@@ -133,15 +131,22 @@ function drawChart() {
     const bar = 19200 / width;
     drawing += `<path d="M${960 - bar / 2} 540h${bar}m-${bar} -25v50m${bar} -50v50" stroke="${ink}" stroke-width="4"/><text x="960" y="610" text-anchor="middle" font-size="36" fill="${ink}">10 cm</text>`;
   } else if (mode === 'Fixação') {
-    drawing += '<circle cx="960" cy="540" r="10" fill="white"/>';
+    drawing += '<circle cx="960" cy="540" r="20" fill="white"/>';
   } else {
     if (duochrome) {
       drawing = `<rect width="960" height="1080" fill="${left}"/><rect x="960" width="960" height="1080" fill="${right}"/>`;
     }
-    const group = optotypeGroup(mode, height);
-    drawing += group
-      ? `<g fill="${ink}" color="${ink}">${group.glyphs}<text x="1860" y="${group.labelY}" text-anchor="end" dominant-baseline="central" font-size="44">20/${denominator}</text></g>`
-      : `<text x="960" y="540" text-anchor="middle" font-size="44" fill="${ink}">Optótipos grandes demais para a área calibrada. Reduza o tamanho.</text>`;
+    const glyphs = optotypeGroup(mode, height);
+    const decimal = 20 / denominator;
+    const logMAR = Math.log10(denominator / 20);
+    drawing += `<g fill="${ink}" color="${ink}">
+      ${glyphs || '<text x="960" y="540" text-anchor="middle" font-size="44">Optótipos grandes demais para a área calibrada. Reduza o tamanho.</text>'}
+      <text id="acuity-label" x="1860" y="900" text-anchor="end" font-size="40">
+        <tspan x="1860">Snellen 20/${String(denominator).replace('.', ',')}</tspan>
+        <tspan x="1860" dy="48">Decimal ${formatAcuity.format(decimal)}</tspan>
+        <tspan x="1860" dy="48">logMAR ${formatAcuity.format(logMAR)}</tspan>
+      </text>
+    </g>`;
   }
   chart.innerHTML = drawing;
 }
@@ -156,8 +161,6 @@ function showPlate() {
   plate.src = `./assets/ishihara/${number}.png`;
   plate.alt = `Prancha Ishihara ${plateIndex + 1}`;
   $('plate-number').textContent = `${plateIndex + 1} / ${plateCount}`;
-  $('prev').disabled = plateIndex === 0;
-  $('next').disabled = plateIndex === plateCount - 1;
 }
 
 function movePlate(step) {
@@ -176,10 +179,6 @@ function showMenu() {
   $('start').focus();
 }
 
-$('prev').onclick = () => movePlate(-1);
-$('next').onclick = () => movePlate(1);
-$('back').onclick = showMenu;
-
 $('start').onclick = () => {
   const ishihara = $('mode').value === 'Ishihara';
   if (!ishihara) {
@@ -192,7 +191,7 @@ $('start').onclick = () => {
   chart.toggleAttribute('hidden', ishihara);
   $('plate-error').hidden = true;
   plate.hidden = !ishihara;
-  $('plate-controls').hidden = !ishihara;
+  $('plate-number').hidden = !ishihara;
   if (ishihara) {
     screen.style.background = 'white';
     showPlate();
@@ -208,7 +207,7 @@ $('start').onclick = () => {
 };
 
 screen.addEventListener('pointerdown', event => {
-  if (gesture || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return;
+  if (gesture || !event.isPrimary || event.button !== 0) return;
   screen.setPointerCapture(event.pointerId);
   gesture = {
     id: event.pointerId, x: event.clientX, y: event.clientY, start: Date.now(),
@@ -277,9 +276,7 @@ function cancelGesture(event) {
 
 screen.addEventListener('pointercancel', cancelGesture);
 screen.addEventListener('lostpointercapture', cancelGesture);
-screen.addEventListener('contextmenu', event => {
-  if (!event.target.closest('button')) event.preventDefault();
-});
+screen.addEventListener('contextmenu', event => event.preventDefault());
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('menu').hidden) showMenu();
 });

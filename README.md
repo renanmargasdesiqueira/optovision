@@ -6,9 +6,10 @@ Protótipo de testes oftalmológicos para apresentação em TV. As letras, os n�
 
 - Informe a distância do paciente e a diagonal da TV. A largura inicial considera uma tela 16:9.
 - Abra **Calibração** e meça a barra diretamente na TV. Multiplique a largura informada pela medida em centímetros e divida por 10. Repita até que a barra meça 10 cm. Refaça a medição se mudar a orientação, o zoom ou o espelhamento.
-- Letras, números, figuras e Landolt C exibem a acuidade em Snellen ao lado dos optótipos. O menu permite escolher o contraste normal ou invertido. O modo duocromático apresenta os mesmos símbolos pretos nos dois campos, vermelho e verde.
+- Letras, números, figuras e E direcional exibem a acuidade em Snellen ao lado dos optótipos. O menu permite escolher o contraste normal ou invertido. O modo duocromático apresenta a linha em preto sobre os campos vermelho e verde.
+- A linha de letras usa os dez optótipos Sloan do ETDRS (C, D, H, K, N, O, R, S, V e Z), desenhados em SVG e sorteados sem repetição. O E gira em quatro direções. As figuras são círculo, quadrado, coração e casa, com contorno preenchido e centro vazado.
 - A fixação apresenta um ponto branco central sobre fundo preto.
-- No iPhone, prefira a orientação horizontal. Deslize para cima ou para baixo para alterar a acuidade, deslize lateralmente ou toque duas vezes para trocar os símbolos e mantenha pressionado para voltar ao menu.
+- No iPhone, prefira a orientação horizontal. Deslize para cima ou para baixo para alterar a acuidade, deslize para a direita para usar fundo preto e para a esquerda para usar fundo duocromático. Esses gestos preservam a linha. Toque no centro para embaralhar ou mantenha pressionado para voltar ao menu.
 
 ## Ishihara
 

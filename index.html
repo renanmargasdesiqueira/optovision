@@ -1,0 +1,167 @@
+ 
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>OptoVision</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px system-ui;background:white;color:#111}
+#screen{position:fixed;inset:0;display:grid;place-items:center;touch-action:none}
+svg{width:100%;height:100%}
+#menu{position:fixed;inset:0;background:#f4f6fa;overflow:auto;padding:24px;z-index:2}
+label{display:block;margin:14px 0}
+input,select,button{font:inherit;padding:12px;border:1px solid #aaa;border-radius:8px}
+button{background:#1254aa;color:white;border:0;width:100%}
+small{display:block;color:#555}
+#menu[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="screen">
+<svg id="chart" viewBox="0 0 1920 1080"></svg>
+</div>
+<section id="menu">
+<h1>OptoVision 2.0</h1>
+<small>Aplicativo experimental de testes oftalmológicos</small>
+<label>Distância do paciente (m)
+<input id="distance" type="number" value="5" min="0.5" max="20" step="0.1">
+</label>
+<label>TV (polegadas)
+<input id="tv" type="number" value="43" min="10" max="150" step="0.1">
+</label>
+<label>Largura efetiva da imagem (cm)
+<input id="width" type="number" value="95.2" min="10" max="300" step="0.1">
+</label>
+<label>Teste
+<select id="mode">
+<option>Letras</option>
+<option>Números</option>
+<option>Figuras</option>
+<option>Landolt C</option>
+<option>Fixação</option>
+<option>Calibração</option>
+</select>
+</label>
+<label>Acuidade visual
+<select id="acuity"></select>
+</label>
+<label>Quantidade de optótipos
+<select id="count">
+<option>1</option>
+<option>3</option>
+<option selected>5</option>
+</select>
+</label>
+<button id="start">Iniciar apresentação</button>
+<h3>Comandos</h3>
+<p>Gire o iPhone para a horizontal.</p>
+<p>Deslize para cima: reduzir optótipos.</p>
+<p>Deslize para baixo: aumentar optótipos.</p>
+<p>Deslize lateralmente: trocar símbolos.</p>
+<p>Toque duas vezes: randomizar.</p>
+<p>Mantenha pressionado: abrir menu.</p>
+<h3>Calibração</h3>
+<p>Selecione Calibração e meça a barra na TV. Ajuste a largura informada multiplicando-a pela medida obtida em centímetros e dividindo por 10. Repita até a barra medir 10 cm.</p>
+<small>Protótipo não validado clinicamente. Letras, números e figuras demonstrativos.</small>
+</section>
+<script>
+const $=id=>document.getElementById(id);
+const ds=[400,200,160,125,100,80,63,50,40,32,25,20,16,12.5,10];
+
+$('acuity').innerHTML=ds.map(d=>`<option ${d===20?'selected':''}>20/${d}</option>`).join('');
+
+$('tv').addEventListener('input',()=>{
+let v=+$('tv').value;
+if(v>0){
+$('width').value=(v*2.54*16/Math.sqrt(337)).toFixed(2);
+draw();
+}
+});
+
+let symbols=[],x=0,y=0,t=0,last=0,timer;
+
+function randomize(){
+symbols=Array.from({length:5},()=>Math.random());
+draw();
+}
+
+function draw(){
+let d=+($('acuity').value.split('/')[1]);
+let w=+$('width').value;
+let dist=+$('distance').value;
+if(!(w>0&&dist>0))return;
+
+let h=2*dist*1000*Math.tan(5*d/20*Math.PI/21600)*1920/(w*10);
+let mode=$('mode').value;
+let n=+$('count').value;
+
+let s='<rect width="1920" height="1080" fill="white"/>';
+
+if(mode==='Calibração'){
+let b=19200/w;
+s+=`<path d="M${960-b/2} 540h${b}m-${b} -25v50m${b} -50v50" stroke="black" stroke-width="4"/><text x="960" y="610" text-anchor="middle" font-size="36">10 cm</text>`;
+}else if(mode==='Fixação'){
+s+='<circle cx="960" cy="540" r="10" fill="red"/>';
+}else{
+while(n>1&&h*(2*n-1)>1820)n-=2;
+for(let i=0;i<n;i++){
+let cx=960+(i-(n-1)/2)*h*2;
+let r=symbols[i]||0;
+if(mode==='Landolt C'){
+s+=`<g transform="translate(${cx} 540) rotate(${Math.floor(r*8)*45}) scale(${h/5})"><path d="M2.44949 -.5 A2.5 2.5 0 1 0 2.44949 .5 L1.41421 .5 A1.5 1.5 0 1 1 1.41421 -.5 Z"/></g>`;
+}else{
+let a=mode==='Letras'?'CDHKNORSVZ':mode==='Números'?'23456789':'●■▲◆★';
+s+=`<text x="${cx}" y="540" dominant-baseline="central" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${h/.72}">${a[Math.floor(r*a.length)]}</text>`;
+}
+}
+}
+$('chart').innerHTML=s;
+}
+
+$('start').onclick=()=>{
+if(!(+$('width').value>0&&+$('distance').value>0)){
+alert('Informe dimensões e distância válidas.');
+return;
+}
+$('menu').hidden=true;
+randomize();
+};
+
+$('screen').addEventListener('pointerdown',e=>{
+x=e.clientX;
+y=e.clientY;
+t=Date.now();
+timer=setTimeout(()=>{
+$('menu').hidden=false;
+},650);
+});
+
+$('screen').addEventListener('pointermove',e=>{
+if(Math.hypot(e.clientX-x,e.clientY-y)>20)clearTimeout(timer);
+});
+
+$('screen').addEventListener('pointerup',e=>{
+clearTimeout(timer);
+if(!$('menu').hidden)return;
+let dx=e.clientX-x,dy=e.clientY-y;
+if(Math.abs(dy)>30&&Math.abs(dy)>Math.abs(dx)){
+$('acuity').selectedIndex=Math.max(0,Math.min(ds.length-1,$('acuity').selectedIndex+(dy<0?1:-1)));
+draw();
+}else if(Math.abs(dx)>30){
+randomize();
+}else if(Date.now()-t<400){
+if(Date.now()-last<350){
+randomize();
+last=0;
+}else last=Date.now();
+}
+});
+
+$('screen').addEventListener('pointercancel',()=>clearTimeout(timer));
+randomize();
+</script>
+</body>
+</html>

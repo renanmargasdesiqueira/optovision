@@ -18,6 +18,12 @@ Protótipo de testes oftalmológicos para apresentação em TV. As letras, os n�
 
 Selecione **Ishihara** para abrir as 24 pranchas do PDF `Ishihara_Tests.pdf` fornecido pelo responsável pelo projeto. O aplicativo usa a seção numerada de 1 a 24, nas páginas 3 a 26. As imagens PNG foram extraídas na resolução nativa, sem filtros de cor. Deslize para a esquerda para avançar ou para a direita para voltar à prancha anterior. Mantenha pressionado para abrir o menu.
 
+## Tela de início do iPhone e AirPlay
+
+Abra o [OptoVision no Safari](https://renanmargasdesiqueira.github.io/optovision/). Toque em **Compartilhar**, depois em **Adicionar à Tela de Início**. Se aparecer **Abrir como App da Web**, deixe essa opção ativada e toque em **Adicionar**.
+
+Para espelhar, conecte o iPhone e a TV compatível ou Apple TV à mesma rede Wi-Fi. Na Central de Controle do iPhone, toque em **Espelhar a Tela** e escolha a TV. Abra o OptoVision pelo ícone e confira a barra de 10 cm na TV.
+
 ## GitHub Pages
 
-O site é estático e funciona diretamente na raiz do repositório. Após o merge, use **Settings → Pages → Build and deployment → Deploy from a branch** e selecione **main** e **/(root)**. O script é carregado por caminho relativo, compatível com o endereço de projeto `/optovision/`. Se essa origem já estiver configurada, o Pages publica a atualização após o merge.
+O GitHub Pages publica a pasta raiz de `main`. Os recursos usam caminhos relativos para funcionar no endereço de projeto `/optovision/`.

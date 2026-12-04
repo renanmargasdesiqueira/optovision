@@ -54,11 +54,14 @@ let symbols = [];
 let plateIndex = 0;
 let gesture;
 const counts = [5, 3, 1];
+const startingCount = counts.indexOf(3);
+const dialPatternCount = 3;
 const startingAcuity = acuities.findIndex(({ denominator }) => denominator === 200);
 const tapInterval = 300;
 let presentation = 'normal';
 let acuityIndex = startingAcuity;
-let countIndex = 0;
+let countIndex = startingCount;
+let dialPattern = 0;
 let tapTimer;
 
 $('tv').addEventListener('input', event => {
@@ -122,12 +125,23 @@ function optotypeGroup(mode, height, reduceCount) {
 }
 
 function drawDial() {
+  if (dialPattern === 2) {
+    return Array.from({ length: 13 }, (_, index) => {
+      const degrees = index * 15;
+      const angle = degrees * Math.PI / 180;
+      const x = 960 + 470 * Math.cos(angle);
+      const y = 720 - 470 * Math.sin(angle);
+      return `<line x1="960" y1="720" x2="${x}" y2="${y}" stroke="black" stroke-width="5"/>`;
+    }).join('');
+  }
+
+  const rays = dialPattern === 0 ? 'M-12 -113V-386 M0 -113V-386 M12 -113V-386' : 'M0 -113V-386';
   return Array.from({ length: 12 }, (_, index) => {
     const hour = index + 1;
     const angle = hour * Math.PI / 6;
     const x = 960 + 443 * Math.sin(angle);
     const y = 540 - 443 * Math.cos(angle);
-    return `<path d="M-12 -113V-386 M0 -113V-386 M12 -113V-386"
+    return `<path d="${rays}"
       transform="translate(960 540) rotate(${hour * 30})" stroke="black" stroke-width="5"/>
       <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="40">${hour}</text>`;
   }).join('');
@@ -231,7 +245,8 @@ $('start').onclick = () => {
   } else {
     presentation = 'normal';
     acuityIndex = startingAcuity;
-    countIndex = 0;
+    countIndex = startingCount;
+    dialPattern = 0;
     symbols = [];
     randomize();
     drawChart();
@@ -263,11 +278,21 @@ screen.addEventListener('pointerup', event => {
   if (!$('menu').hidden) return;
   const dx = event.clientX - x;
   const dy = event.clientY - y;
-  if ($('mode').value === 'Ishihara') {
-    if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)) movePlate(dx < 0 ? 1 : -1);
+  const mode = $('mode').value;
+  const horizontalSwipe = Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy);
+  if (mode === 'Ishihara') {
+    if (horizontalSwipe) movePlate(dx < 0 ? 1 : -1);
     return;
   }
-  if (!Object.hasOwn(modes, $('mode').value)) return;
+  if (mode === 'Dial astigmático') {
+    if (horizontalSwipe) {
+      const step = dx < 0 ? 1 : -1;
+      dialPattern = (dialPattern + step + dialPatternCount) % dialPatternCount;
+      drawChart();
+    }
+    return;
+  }
+  if (!Object.hasOwn(modes, mode)) return;
   if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
     clearTap();
     const next = Math.max(0, Math.min(acuities.length - 1, acuityIndex + (dy < 0 ? 1 : -1)));

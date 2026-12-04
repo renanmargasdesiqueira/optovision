@@ -1,14 +1,7 @@
 const $ = id => document.getElementById(id);
 const formatAcuity = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const largestAcuity = { numerator: 28, denominator: 800 };
-const largeAcuities = [
-  largestAcuity,
-  { numerator: 24, denominator: 600 },
-  { numerator: 28, denominator: 600 },
-];
 const acuities = [
-  ...largeAcuities,
-  ...[400, 200, 160, 150, 125, 100, 80, 63, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12.5, 10]
+  ...[800, 400, 200, 160, 150, 125, 100, 80, 63, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12.5, 10]
     .map(denominator => ({ numerator: 20, denominator })),
 ];
 // Sloan letterforms drawn on a 5-unit grid with nominal 1-unit strokes.
@@ -276,14 +269,14 @@ function drawChart() {
     if (duochrome) {
       drawing = `<rect width="960" height="1080" fill="${left}"/><rect x="960" width="960" height="1080" fill="${right}"/>`;
     }
-    const glyphs = optotypeGroup(mode, height, largeAcuities.includes(acuity));
+    const glyphs = optotypeGroup(mode, height, denominator >= 400);
     const decimal = numerator / denominator;
     const logMAR = Math.log10(denominator / numerator);
     drawing += `<g fill="${ink}" color="${ink}">
       ${glyphs || '<text x="960" y="540" text-anchor="middle" font-size="44">Optótipos grandes demais para a área calibrada. Reduza o tamanho.</text>'}
       <text id="acuity-label" x="1860" y="900" text-anchor="end" font-size="40">
         <tspan x="1860" font-size="48">${numerator}/${String(denominator).replace('.', ',')}</tspan>
-        <tspan x="1860" dy="48">${acuity === largestAcuity ? decimal.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : formatAcuity.format(decimal)}</tspan>
+        <tspan x="1860" dy="48">${denominator === 800 ? decimal.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : formatAcuity.format(decimal)}</tspan>
         <tspan x="1860" dy="48">LogMAR ${formatAcuity.format(logMAR)}</tspan>
       </text>
     </g>`;

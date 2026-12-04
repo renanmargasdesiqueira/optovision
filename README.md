@@ -7,7 +7,7 @@ Protótipo de testes oftalmológicos para apresentação em TV. As letras, os n�
 - Com uma trena, meça a largura e a altura da área visível da TV, sem a moldura, e informe as duas medidas em centímetros. Informe também a distância do paciente em metros para os optótipos.
 - Com o iPhone na horizontal e o AirPlay ativo, escolha **Calibração → Exibir barra de 10 cm**. Meça na TV entre as duas marcas verticais, mantenha a tela pressionada para voltar ao menu, digite a medida obtida e toque em **Aplicar medida**. A medida corrige o tamanho dos optótipos e das próximas barras. Exiba a barra novamente para conferir os 10 cm. Repita a calibração se mudar o zoom, a orientação ou o espelhamento.
 - A apresentação de optótipos começa em 20/200 com três símbolos centralizados. O canto inferior direito mostra a acuidade em Snellen, decimal e logMAR. Letras Sloan e números têm desenhos vetoriais na mesma grade. O E gira em quatro direções. Círculo, quadrado, coração e casa têm centro vazado.
-- Deslize para cima para dificultar a leitura ou para baixo para facilitá-la. A cada mudança de acuidade, a nova linha de letras ou números é sorteada sem reutilizar símbolos da linha anterior.
+- Deslize para cima para facilitar a leitura ou para baixo para dificultá-la. A cada mudança de acuidade, a nova linha de letras ou números é sorteada sem reutilizar símbolos da linha anterior.
 - Deslize para a direita para alternar o fundo preto e branco. Deslize para a esquerda para mostrar vermelho/verde, depois verde/vermelho e depois branco. Esses deslizes preservam a linha.
 - Toque no centro para embaralhar. Um toque duplo no centro muda a quantidade na sequência 3 → 5 → 1 → 3. Mantenha pressionado para voltar ao menu.
 - A escala inclui 28/800. Nesse nível, a linha pode exibir três ou um optótipo, conforme o espaço disponível e a calibração.
@@ -21,6 +21,8 @@ Selecione **Ishihara** para abrir as 24 pranchas do PDF `Ishihara_Tests.pdf` for
 ## Tela de início do iPhone e AirPlay
 
 Abra o [OptoVision no Safari](https://renanmargasdesiqueira.github.io/optovision/). Toque em **Compartilhar**, depois em **Adicionar à Tela de Início**. Se aparecer **Abrir como App da Web**, deixe essa opção ativada e toque em **Adicionar**.
+
+O OptoVision solicita que a tela permaneça acesa enquanto estiver visível. O bloqueio é liberado pelo iPhone quando o aplicativo vai para segundo plano. Para usar esse recurso pelo ícone da Tela de Início, é necessário iOS 18.4 ou posterior.
 
 Para espelhar, conecte o iPhone e a TV compatível ou Apple TV à mesma rede Wi-Fi. Na Central de Controle do iPhone, toque em **Espelhar a Tela** e escolha a TV. Abra o OptoVision pelo ícone e confira a barra de 10 cm na TV.
 

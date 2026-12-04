@@ -342,7 +342,7 @@ screen.addEventListener('pointerup', event => {
   if (!Object.hasOwn(modes, mode)) return;
   if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
     clearTap();
-    const next = Math.max(0, Math.min(acuities.length - 1, acuityIndex + (dy < 0 ? 1 : -1)));
+    const next = Math.max(0, Math.min(acuities.length - 1, acuityIndex + (dy < 0 ? -1 : 1)));
     if (next === acuityIndex) return;
     acuityIndex = next;
     randomize(true);
@@ -385,3 +385,31 @@ screen.addEventListener('contextmenu', event => event.preventDefault());
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('menu').hidden) showMenu();
 });
+
+// Browsers release the lock when the app goes into the background.
+let screenWakeLock;
+let requestingScreenWakeLock = false;
+
+async function keepScreenAwake() {
+  if (!navigator.wakeLock || document.visibilityState !== 'visible' ||
+      (screenWakeLock && !screenWakeLock.released) || requestingScreenWakeLock) return;
+
+  requestingScreenWakeLock = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (document.visibilityState !== 'visible') {
+      await lock.release();
+      return;
+    }
+    screenWakeLock = lock;
+  } catch {
+    // The browser can deny a lock. Retry on the next tap or return to the app.
+  } finally {
+    requestingScreenWakeLock = false;
+  }
+}
+
+document.addEventListener('visibilitychange', keepScreenAwake);
+document.addEventListener('click', keepScreenAwake);
+window.addEventListener('pageshow', keepScreenAwake);
+keepScreenAwake();

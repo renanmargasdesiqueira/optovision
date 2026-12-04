@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const formatAcuity = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const denominators = [400, 200, 160, 125, 100, 80, 63, 50, 40, 32, 25, 20, 16, 12.5, 10];
+const denominators = [400, 200, 160, 150, 125, 100, 80, 63, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12.5, 10];
 // Sloan letterforms drawn on a 5-unit grid with nominal 1-unit strokes.
 const sloan = {
   C: 'M4.665 1.25L3.799 1.75A1.5 1.5 0 1 0 3.799 3.25L4.665 3.75A2.5 2.5 0 1 1 4.665 1.25Z',
@@ -142,9 +142,9 @@ function drawChart() {
     drawing += `<g fill="${ink}" color="${ink}">
       ${glyphs || '<text x="960" y="540" text-anchor="middle" font-size="44">Optótipos grandes demais para a área calibrada. Reduza o tamanho.</text>'}
       <text id="acuity-label" x="1860" y="900" text-anchor="end" font-size="40">
-        <tspan x="1860">Snellen 20/${String(denominator).replace('.', ',')}</tspan>
-        <tspan x="1860" dy="48">Decimal ${formatAcuity.format(decimal)}</tspan>
-        <tspan x="1860" dy="48">logMAR ${formatAcuity.format(logMAR)}</tspan>
+        <tspan x="1860" font-size="48">20/${String(denominator).replace('.', ',')}</tspan>
+        <tspan x="1860" dy="48">${formatAcuity.format(decimal)}</tspan>
+        <tspan x="1860" dy="48">LogMAR ${formatAcuity.format(logMAR)}</tspan>
       </text>
     </g>`;
   }

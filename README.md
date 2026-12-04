@@ -7,13 +7,12 @@ Protótipo de testes oftalmológicos para apresentação em TV. As letras, os n�
 - Informe a distância do paciente e a diagonal da TV. A largura inicial considera uma tela 16:9.
 - Abra **Calibração** e meça a barra diretamente na TV. Multiplique a largura informada pela medida em centímetros e divida por 10. Repita até que a barra meça 10 cm. Refaça a medição se mudar a orientação, o zoom ou o espelhamento.
 - Letras, números, figuras e Landolt C exibem a acuidade em Snellen ao lado dos optótipos. O menu permite escolher o contraste normal ou invertido. O modo duocromático apresenta os mesmos símbolos pretos nos dois campos, vermelho e verde.
+- A fixação apresenta um ponto branco central sobre fundo preto.
 - No iPhone, prefira a orientação horizontal. Deslize para cima ou para baixo para alterar a acuidade, deslize lateralmente ou toque duas vezes para trocar os símbolos e mantenha pressionado para voltar ao menu.
 
 ## Ishihara
 
-Selecione **Ishihara** e inicie a apresentação. O modo padrão abre as 32 pranchas da 7ª edição integral de Shinobu Ishihara, publicada pela Kanehara & Co. em 1937. As pranchas são exibidas na ordem do volume e carregadas pela API IIIF da Biblioteca Nacional da Dieta do Japão. O acervo identifica essa edição como domínio público. Os recortes isolam as pranchas sem aplicar filtros de cor. [Edição digitalizada](https://doi.org/10.11501/1679359) · [Manifesto IIIF](https://dl.ndl.go.jp/api/iiif/1679359/manifest.json)
-
-O carregamento da coleção histórica exige internet. Como opção, **Importar edição de 38 pranchas** aceita arquivos locais de uma fonte autorizada, numerados de `01` a `38` e com extensão JPG, JPEG ou PNG. Navegue com as setas ou deslizes laterais.
+Selecione **Ishihara** para abrir as 24 pranchas do PDF `Ishihara_Tests.pdf` fornecido pelo responsável pelo projeto. O aplicativo usa a seção numerada de 1 a 24, nas páginas 3 a 26. As imagens PNG foram extraídas na resolução nativa, sem filtros de cor. Navegue com as setas ou deslizes laterais.
 
 ## GitHub Pages
 

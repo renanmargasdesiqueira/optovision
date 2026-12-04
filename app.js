@@ -9,52 +9,9 @@ const alphabets = {
 const chart = $('chart');
 const screen = $('screen');
 const plate = $('plate');
-const importedPlateCount = 38;
-// Recortes quadrados nas imagens IIIF da edição integral de 1937 (NDL 1679359).
-// Cada linha contém a página do escaneamento, x, y e o lado do recorte em pixels.
-const archiveCrops = [
-  [20, 3150, 877, 1789],
-  [21, 810, 911, 1744],
-  [21, 3139, 877, 1789],
-  [22, 788, 900, 1766],
-  [22, 3105, 889, 1778],
-  [23, 821, 922, 1732],
-  [23, 3128, 866, 1800],
-  [24, 788, 911, 1766],
-  [24, 3128, 866, 1800],
-  [25, 776, 866, 1778],
-  [25, 3082, 855, 1789],
-  [26, 788, 877, 1766],
-  [26, 3082, 855, 1800],
-  [27, 776, 877, 1778],
-  [27, 3082, 855, 1811],
-  [28, 765, 866, 1789],
-  [28, 3082, 855, 1800],
-  [29, 776, 877, 1778],
-  [29, 3094, 866, 1811],
-  [30, 742, 877, 1811],
-  [30, 3082, 866, 1822],
-  [31, 742, 900, 1811],
-  [31, 3049, 911, 1811],
-  [32, 742, 922, 1811],
-  [32, 3105, 877, 1811],
-  [33, 709, 877, 1845],
-  [33, 3094, 866, 1822],
-  [34, 686, 889, 1834],
-  [34, 3082, 877, 1811],
-  [35, 742, 900, 1811],
-  [35, 3038, 900, 1778],
-  [36, 686, 810, 1811],
-];
-const archivePlateUrls = archiveCrops.map(([page, x, y, size]) => {
-  const frame = String(page).padStart(7, '0');
-  return `https://dl.ndl.go.jp/api/iiif/1679359/R${frame}/${x},${y},${size},${size}/800,/0/default.jpg`;
-});
+const plateCount = 24;
 let symbols = [];
-let importedPlateUrls = [];
-let activePlateUrls = [];
 let plateIndex = 0;
-let importVersion = 0;
 let gesture;
 let lastTap = 0;
 
@@ -65,18 +22,12 @@ $('acuity').innerHTML = denominators.map(d =>
 function updateSettings() {
   const mode = $('mode').value;
   const hasOptotypes = mode in alphabets || mode === 'Landolt C';
-  $('contrast-setting').hidden = mode === 'Duocromático' || mode === 'Ishihara';
+  $('contrast-setting').hidden = mode === 'Duocromático' || mode === 'Ishihara' || mode === 'Fixação';
   $('acuity-setting').hidden = !hasOptotypes;
   $('count-setting').hidden = !hasOptotypes;
-  $('plate-setting').hidden = mode !== 'Ishihara';
 }
 
 $('mode').addEventListener('change', updateSettings);
-$('plate-edition').addEventListener('change', () => {
-  const importing = $('plate-edition').value === 'local';
-  $('plate-source').hidden = importing;
-  $('plate-import').hidden = !importing;
-});
 $('tv').addEventListener('input', event => {
   const inches = event.target.valueAsNumber;
   if (inches > 0) {
@@ -116,7 +67,7 @@ function drawChart() {
   const denominator = Number($('acuity').value);
   const inverted = $('contrast').value === 'inverted' && mode !== 'Duocromático';
   const ink = inverted ? 'white' : 'black';
-  const paper = inverted ? 'black' : 'white';
+  const paper = inverted || mode === 'Fixação' ? 'black' : 'white';
   const height = 2 * distance * 1000 * Math.tan(5 * denominator / 20 * Math.PI / 21600) * 1920 / (width * 10);
   screen.style.backgroundColor = paper;
 
@@ -125,7 +76,7 @@ function drawChart() {
     const bar = 19200 / width;
     drawing += `<path d="M${960 - bar / 2} 540h${bar}m-${bar} -25v50m${bar} -50v50" stroke="${ink}" stroke-width="4"/><text x="960" y="610" text-anchor="middle" font-size="36" fill="${ink}">10 cm</text>`;
   } else if (mode === 'Fixação') {
-    drawing += '<circle cx="960" cy="540" r="10" fill="red"/>';
+    drawing += '<circle cx="960" cy="540" r="10" fill="white"/>';
   } else {
     const duochrome = mode === 'Duocromático';
     if (duochrome) {
@@ -141,67 +92,22 @@ function drawChart() {
   chart.innerHTML = drawing;
 }
 
-function plateOrder(files) {
-  const ordered = Array(importedPlateCount).fill(null);
-  if (files.length !== importedPlateCount) return null;
-  for (const file of files) {
-    const match = /^(\d{1,2})\.(?:jpe?g|png)$/i.exec(file.name);
-    const index = match ? Number(match[1]) - 1 : -1;
-    if (index < 0 || index >= importedPlateCount || ordered[index]) return null;
-    ordered[index] = file;
-  }
-  return ordered;
-}
-
-function canLoadImage(url) {
-  return new Promise(resolve => {
-    const image = new Image();
-    image.onload = () => resolve(true);
-    image.onerror = () => resolve(false);
-    image.src = url;
-  });
-}
-
-$('plate-files').addEventListener('change', async event => {
-  const version = ++importVersion;
-  const files = plateOrder(Array.from(event.target.files));
-  importedPlateUrls.forEach(url => URL.revokeObjectURL(url));
-  importedPlateUrls = [];
-  const status = $('plate-status');
-  if (!files) {
-    status.textContent = 'Selecione uma imagem para cada número de 01 a 38, sem duplicatas.';
-    return;
-  }
-
-  status.textContent = 'Verificando as 38 imagens…';
-  const urls = files.map(file => URL.createObjectURL(file));
-  const decoded = await Promise.all(urls.map(canLoadImage));
-  if (version !== importVersion || !decoded.every(Boolean)) {
-    urls.forEach(url => URL.revokeObjectURL(url));
-    if (version === importVersion) status.textContent = 'Uma ou mais imagens não puderam ser abertas.';
-    return;
-  }
-
-  importedPlateUrls = urls;
-  status.textContent = '38 pranchas carregadas.';
-});
-
 plate.addEventListener('error', () => {
   if (!plate.hidden) $('plate-error').hidden = false;
 });
 
 function showPlate() {
   $('plate-error').hidden = true;
-  plate.src = activePlateUrls[plateIndex];
-  const total = activePlateUrls.length;
+  const number = String(plateIndex + 1).padStart(2, '0');
+  plate.src = `./assets/ishihara/${number}.png`;
   plate.alt = `Prancha Ishihara ${plateIndex + 1}`;
-  $('plate-number').textContent = `${plateIndex + 1} / ${total}`;
+  $('plate-number').textContent = `${plateIndex + 1} / ${plateCount}`;
   $('prev').disabled = plateIndex === 0;
-  $('next').disabled = plateIndex === total - 1;
+  $('next').disabled = plateIndex === plateCount - 1;
 }
 
 function movePlate(step) {
-  plateIndex = Math.max(0, Math.min(activePlateUrls.length - 1, plateIndex + step));
+  plateIndex = Math.max(0, Math.min(plateCount - 1, plateIndex + step));
   showPlate();
 }
 
@@ -217,14 +123,6 @@ $('back').onclick = showMenu;
 
 $('start').onclick = () => {
   const ishihara = $('mode').value === 'Ishihara';
-  const selectedPlateUrls = $('plate-edition').value === 'local'
-    ? importedPlateUrls
-    : archivePlateUrls;
-  if (ishihara && selectedPlateUrls.length === 0) {
-    $('plate-status').textContent = 'Carregue as 38 imagens antes de iniciar.';
-    $('plate-files').focus();
-    return;
-  }
   if (!ishihara) {
     const invalid = ['distance', 'width'].find(id => !$(id).checkValidity());
     if (invalid) {
@@ -237,8 +135,6 @@ $('start').onclick = () => {
   plate.hidden = !ishihara;
   $('plate-controls').hidden = !ishihara;
   if (ishihara) {
-    if (activePlateUrls !== selectedPlateUrls) plateIndex = 0;
-    activePlateUrls = selectedPlateUrls;
     screen.style.backgroundColor = 'white';
     showPlate();
   } else {

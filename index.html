@@ -11,7 +11,7 @@ body{margin:0;font:16px system-ui;background:white;color:#111}
 #screen{position:fixed;inset:0;display:grid;place-items:center;touch-action:none}
 svg{width:100%;height:100%}
 #screen{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#plate{position:absolute;max-width:90%;max-height:78%;object-fit:contain}
+#plate{position:absolute;width:90%;height:76%;object-fit:contain}
 #plate-error{position:absolute;max-width:85%;text-align:center;background:white;color:#111}
 #plate-controls{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;background:white;border-radius:8px;padding:4px}
 #plate-controls button{width:auto;min-height:44px}
@@ -30,8 +30,8 @@ small{display:block;color:#555}
 <body>
 <div id="screen">
 <svg id="chart" viewBox="0 0 1920 1080"></svg>
-<img id="plate" alt="" referrerpolicy="no-referrer" hidden>
-<p id="plate-error" role="status" hidden>Falha ao carregar esta prancha. Confira a conexão ou use as setas para continuar.</p>
+<img id="plate" alt="" hidden>
+<p id="plate-error" role="status" hidden>Falha ao carregar esta prancha. Use as setas para continuar.</p>
 <div id="plate-controls" hidden>
 <button id="prev" type="button" aria-label="Prancha anterior">←</button>
 <output id="plate-number" aria-live="polite"></output>
@@ -69,22 +69,6 @@ small{display:block;color:#555}
 <option value="inverted">Invertido</option>
 </select>
 </label>
-<div id="plate-setting" hidden>
-<label>Edição Ishihara
-<select id="plate-edition">
-<option value="archive">Edição integral de 1937 · 32 pranchas</option>
-<option value="local">Importar edição de 38 pranchas</option>
-</select>
-</label>
-<small id="plate-source"><a href="https://doi.org/10.11501/1679359" target="_blank" rel="noopener">Acervo digital da Biblioteca Nacional da Dieta do Japão</a>. As pranchas históricas são carregadas pela internet.</small>
-<div id="plate-import" hidden>
-<label>38 pranchas Ishihara de fonte autorizada (JPG ou PNG)
-<input id="plate-files" type="file" accept=".jpg,.jpeg,.png" multiple aria-describedby="plate-help plate-status">
-</label>
-<small id="plate-help">Numere as imagens de 01 a 38, com a extensão JPG ou PNG. Os arquivos são lidos neste aparelho.</small>
-<p id="plate-status" role="status"></p>
-</div>
-</div>
 <label id="acuity-setting">Acuidade visual
 <select id="acuity"></select>
 </label>

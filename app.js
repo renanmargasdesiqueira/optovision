@@ -1,8 +1,13 @@
 const $ = id => document.getElementById(id);
 const formatAcuity = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const largestAcuity = { numerator: 28, denominator: 800 };
-const acuities = [
+const largeAcuities = [
   largestAcuity,
+  { numerator: 24, denominator: 600 },
+  { numerator: 28, denominator: 600 },
+];
+const acuities = [
+  ...largeAcuities,
   ...[400, 200, 160, 150, 125, 100, 80, 63, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12.5, 10]
     .map(denominator => ({ numerator: 20, denominator })),
 ];
@@ -193,14 +198,16 @@ function optotype(mode, x, height, symbol) {
 }
 
 function optotypeGroup(mode, height, reduceCount) {
-  let count = counts[countIndex];
+  if (height > 900) return '';
+  const requestedCount = counts[countIndex];
   const width = 1680;
-  if (reduceCount) {
-    while (count > 1 && height * (1 + (count - 1) * 1.1) > width) count -= 2;
-  }
+  const fits = count => height * (1 + (count - 1) * 1.1) <= width;
+  const count = reduceCount
+    ? [5, 3, 2, 1].find(candidate => candidate <= requestedCount && fits(candidate))
+    : requestedCount;
+  if (!count || !fits(count)) return '';
   const availableSpacing = (width - height) / Math.max(1, count - 1);
   const spacing = Math.min(height * 2, availableSpacing);
-  if (height > 900 || (count > 1 && spacing < height * 1.1)) return '';
   return symbols.slice(0, count).map((symbol, index) =>
     optotype(mode, 960 + (index - (count - 1) / 2) * spacing, height, symbol)
   ).join('');
@@ -269,7 +276,7 @@ function drawChart() {
     if (duochrome) {
       drawing = `<rect width="960" height="1080" fill="${left}"/><rect x="960" width="960" height="1080" fill="${right}"/>`;
     }
-    const glyphs = optotypeGroup(mode, height, acuity === largestAcuity);
+    const glyphs = optotypeGroup(mode, height, largeAcuities.includes(acuity));
     const decimal = numerator / denominator;
     const logMAR = Math.log10(denominator / numerator);
     drawing += `<g fill="${ink}" color="${ink}">

@@ -13,6 +13,19 @@ const sloan = {
   V: 'M0 0H1.08L2.5 3.68L3.92 0H5L3.05 5H1.95Z',
   Z: 'M0 0H5V.94L1.38 4H5V5H0V4.06L3.62 1H0Z',
 };
+// Digits share the letter optotypes' 5-unit box and nominal 1-unit strokes.
+const digits = {
+  0: 'M2.5 0C.9 0 0 1 0 2.5S.9 5 2.5 5 5 4 5 2.5 4.1 0 2.5 0Z M2.5 1C3.45 1 4 1.55 4 2.5S3.45 4 2.5 4 1 3.45 1 2.5 1.55 1 2.5 1Z',
+  1: 'M.5 1.2L2.15 0H3V4H4.5V5H.5V4H2V1.35L1.08 2Z',
+  2: 'M0 1.18C.6 .38 1.44 0 2.5 0C4 0 5 .66 5 1.62C5 2.32 4.55 2.72 3.67 3.12L1.73 4H5V5H0V4.04L3.23 2.27C3.76 2 4 1.85 4 1.62C4 1.25 3.39 1 2.5 1C1.76 1 1.24 1.24 .8 1.79Z',
+  3: 'M.17 .79C.81 .25 1.61 0 2.56 0C4 0 4.9 .56 4.9 1.4C4.9 1.83 4.65 2.2 4.19 2.44C4.71 2.67 5 3.04 5 3.55C5 4.44 4.03 5 2.51 5C1.5 5 .66 4.73 0 4.16L.67 3.42C1.17 3.83 1.77 4 2.51 4C3.45 4 4 3.82 4 3.51C4 3.18 3.55 3 2.69 3H1.62V2H2.68C3.47 2 3.9 1.79 3.9 1.49C3.9 1.17 3.41 1 2.56 1C1.85 1 1.31 1.15 .8 1.56Z',
+  4: 'M3.15 0H4.2V3H5V4H4.2V5H3.2V4H0V3.04Z M3.2 1.32L1.46 3H3.2Z',
+  5: 'M.3 0H4.8V1H1.3V2.01C1.65 1.9 2.04 1.85 2.49 1.85C4.03 1.85 5 2.46 5 3.43C5 4.42 4.07 5 2.46 5C1.51 5 .65 4.75 0 4.19L.65 3.43C1.12 3.81 1.74 4 2.46 4C3.44 4 4 3.8 4 3.44C4 3.05 3.46 2.85 2.49 2.85C1.95 2.85 1.5 2.96 1.06 3.18L.3 2.75Z',
+  6: 'M4.85 .65L4.23 1.44C3.84 1.15 3.34 1 2.74 1C1.76 1 1.22 1.36 1.05 2.08C1.42 1.91 1.89 1.83 2.48 1.83C4.01 1.83 5 2.42 5 3.39C5 4.38 3.99 5 2.5 5C.86 5 0 4.2 0 2.65C0 .96 .96 0 2.74 0C3.55 0 4.26 .22 4.85 .65Z M1.03 3.16C1.15 3.76 1.61 4 2.5 4C3.43 4 4 3.79 4 3.39C4 3.02 3.46 2.83 2.48 2.83C1.85 2.83 1.35 2.95 1.03 3.16Z',
+  7: 'M0 0H5V.94L2.15 5H.92L3.73 1H0Z',
+  8: 'M2.5 0C3.95 0 4.85 .51 4.85 1.35C4.85 1.78 4.54 2.15 4.17 2.4C4.65 2.65 5 3.02 5 3.57C5 4.45 4.02 5 2.5 5S0 4.45 0 3.57C0 3.02 .35 2.65 .83 2.4C.46 2.15 .15 1.78 .15 1.35C.15 .51 1.05 0 2.5 0Z M2.5 1C1.64 1 1.15 1.13 1.15 1.43S1.64 1.91 2.5 1.91 3.85 1.73 3.85 1.43 3.36 1 2.5 1Z M2.5 2.91C1.57 2.91 1 3.13 1 3.52S1.57 4 2.5 4 4 3.91 4 3.52 3.43 2.91 2.5 2.91Z',
+};
+digits[9] = digits[6];
 const figures = {
   'Círculo': 'M2.5 .5A2 2 0 1 1 2.5 4.5A2 2 0 1 1 2.5 .5Z',
   Quadrado: 'M.5 .5H4.5V4.5H.5Z',
@@ -21,10 +34,9 @@ const figures = {
 };
 const modes = {
   Letras: Object.keys(sloan),
-  Números: [...'23456789'],
+  Números: Object.keys(digits),
   Figuras: Object.keys(figures),
   'E direcional': ['Direita', 'Baixo', 'Esquerda', 'Cima'],
-  Duocromático: Object.keys(sloan),
 };
 const red = '#e54848';
 const green = '#41b84f';
@@ -35,21 +47,14 @@ const plateCount = 24;
 let symbols = [];
 let plateIndex = 0;
 let gesture;
+const counts = [5, 3, 1];
+const startingAcuity = denominators.indexOf(200);
+const tapInterval = 300;
 let presentation = 'normal';
+let acuityIndex = startingAcuity;
+let countIndex = 0;
+let tapTimer;
 
-$('acuity').innerHTML = denominators.map(d =>
-  `<option value="${d}" ${d === 20 ? 'selected' : ''}>20/${d}</option>`
-).join('');
-
-function updateSettings() {
-  const mode = $('mode').value;
-  const hasOptotypes = Object.hasOwn(modes, mode);
-  $('contrast-setting').hidden = mode === 'Duocromático' || mode === 'Ishihara' || mode === 'Fixação';
-  $('acuity-setting').hidden = !hasOptotypes;
-  $('count-setting').hidden = !hasOptotypes;
-}
-
-$('mode').addEventListener('change', updateSettings);
 $('tv').addEventListener('input', event => {
   const inches = event.target.valueAsNumber;
   if (inches > 0) {
@@ -57,30 +62,34 @@ $('tv').addEventListener('input', event => {
   }
 });
 
-function randomize() {
+function randomize(excludePrevious = false) {
   const options = modes[$('mode').value];
   if (!options) return;
 
+  const count = counts[countIndex];
+  const previous = symbols.slice(0, count);
   const shuffled = [...options];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const index = Math.floor(Math.random() * (i + 1));
     [shuffled[i], shuffled[index]] = [shuffled[index], shuffled[i]];
   }
+  if (excludePrevious) {
+    const fresh = shuffled.filter(symbol => !previous.includes(symbol));
+    if (fresh.length >= count) {
+      shuffled.splice(0, shuffled.length, ...fresh, ...shuffled.filter(symbol => previous.includes(symbol)));
+    }
+  }
   // Every central tap visibly changes the row, including rows of one optotype.
   if (shuffled[0] === symbols[0]) {
     [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
   }
-  const count = Number($('count').value);
-  symbols = Array.from({ length: count }, (_, index) => shuffled[index % shuffled.length]);
+  symbols = Array.from({ length: counts[0] }, (_, index) => shuffled[index % shuffled.length]);
 }
 
 function optotype(mode, x, height, symbol) {
-  if (mode === 'Números') {
-    return `<text data-optotype="${symbol}" x="${x}" y="540" dominant-baseline="central" text-anchor="middle" font-family="Arial" font-weight="bold" font-size="${height / .72}">${symbol}</text>`;
-  }
   const scale = height / 5;
-  let path = sloan[symbol];
-  let angle = 0;
+  let path = mode === 'Números' ? digits[symbol] : sloan[symbol];
+  let angle = mode === 'Números' && symbol === '9' ? 180 : 0;
   let style = 'fill-rule="evenodd"';
   if (mode === 'E direcional') {
     angle = modes[mode].indexOf(symbol) * 90;
@@ -93,28 +102,31 @@ function optotype(mode, x, height, symbol) {
 }
 
 function optotypeGroup(mode, height) {
-  const count = symbols.length;
-  const width = 1550;
-  const glyphWidth = mode === 'Números' ? height / .72 : height;
-  const availableSpacing = (width - glyphWidth) / Math.max(1, count - 1);
+  const count = counts[countIndex];
+  const width = 1680;
+  const availableSpacing = (width - height) / Math.max(1, count - 1);
   const spacing = Math.min(height * 2, availableSpacing);
-  if (glyphWidth > width || height > 900 || (count > 1 && spacing < glyphWidth * 1.1)) return '';
-  return symbols.map((symbol, index) =>
-    optotype(mode, 845 + (index - (count - 1) / 2) * spacing, height, symbol)
+  if (height > 900 || (count > 1 && spacing < height * 1.1)) return '';
+  const edge = 960 + ((count - 1) * spacing + height) / 2;
+  const labelY = edge > 1700 ? 540 + height / 2 + 42 : 540;
+  const glyphs = symbols.slice(0, count).map((symbol, index) =>
+    optotype(mode, 960 + (index - (count - 1) / 2) * spacing, height, symbol)
   ).join('');
+  return { glyphs, labelY };
 }
 
 function drawChart() {
   const mode = $('mode').value;
   const width = $('width').valueAsNumber;
   const distance = $('distance').valueAsNumber;
-  const denominator = Number($('acuity').value);
+  const denominator = denominators[acuityIndex];
   const inverted = presentation === 'inverted';
-  const duochrome = presentation === 'duochrome';
+  const duochrome = presentation === 'red-green' || presentation === 'green-red';
+  const [left, right] = presentation === 'green-red' ? [green, red] : [red, green];
   const ink = inverted ? 'white' : 'black';
   const paper = inverted || mode === 'Fixação' ? 'black' : 'white';
   const height = 2 * distance * 1000 * Math.tan(5 * denominator / 20 * Math.PI / 21600) * 1920 / (width * 10);
-  screen.style.background = duochrome ? `linear-gradient(to right, ${red} 50%, ${green} 50%)` : paper;
+  screen.style.background = duochrome ? `linear-gradient(to right, ${left} 50%, ${right} 50%)` : paper;
 
   let drawing = `<rect width="1920" height="1080" fill="${paper}"/>`;
   if (mode === 'Calibração') {
@@ -124,11 +136,11 @@ function drawChart() {
     drawing += '<circle cx="960" cy="540" r="10" fill="white"/>';
   } else {
     if (duochrome) {
-      drawing = `<rect width="960" height="1080" fill="${red}"/><rect x="960" width="960" height="1080" fill="${green}"/>`;
+      drawing = `<rect width="960" height="1080" fill="${left}"/><rect x="960" width="960" height="1080" fill="${right}"/>`;
     }
     const group = optotypeGroup(mode, height);
     drawing += group
-      ? `<g fill="${ink}" color="${ink}">${group}<text x="1860" y="540" text-anchor="end" dominant-baseline="central" font-size="44">20/${denominator}</text></g>`
+      ? `<g fill="${ink}" color="${ink}">${group.glyphs}<text x="1860" y="${group.labelY}" text-anchor="end" dominant-baseline="central" font-size="44">20/${denominator}</text></g>`
       : `<text x="960" y="540" text-anchor="middle" font-size="44" fill="${ink}">Optótipos grandes demais para a área calibrada. Reduza o tamanho.</text>`;
   }
   chart.innerHTML = drawing;
@@ -153,7 +165,13 @@ function movePlate(step) {
   showPlate();
 }
 
+function clearTap() {
+  clearTimeout(tapTimer);
+  tapTimer = undefined;
+}
+
 function showMenu() {
+  clearTap();
   $('menu').hidden = false;
   $('start').focus();
 }
@@ -179,8 +197,10 @@ $('start').onclick = () => {
     screen.style.background = 'white';
     showPlate();
   } else {
-    const mode = $('mode').value;
-    presentation = mode === 'Duocromático' ? 'duochrome' : $('contrast').value;
+    presentation = 'normal';
+    acuityIndex = startingAcuity;
+    countIndex = 0;
+    symbols = [];
     randomize();
     drawChart();
   }
@@ -217,16 +237,34 @@ screen.addEventListener('pointerup', event => {
   }
   if (!Object.hasOwn(modes, $('mode').value)) return;
   if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
-    const acuity = $('acuity');
-    acuity.selectedIndex = Math.max(0, Math.min(denominators.length - 1, acuity.selectedIndex + (dy < 0 ? 1 : -1)));
+    clearTap();
+    const next = Math.max(0, Math.min(denominators.length - 1, acuityIndex + (dy < 0 ? 1 : -1)));
+    if (next === acuityIndex) return;
+    acuityIndex = next;
+    randomize(true);
   } else if (Math.abs(dx) > 30) {
-    presentation = dx > 0 ? 'inverted' : 'duochrome';
+    clearTap();
+    if (dx > 0) {
+      presentation = presentation === 'inverted' ? 'normal' : 'inverted';
+    } else {
+      const next = { 'red-green': 'green-red', 'green-red': 'normal' };
+      presentation = next[presentation] ?? 'red-green';
+    }
   } else {
     const { left, top, width, height } = screen.getBoundingClientRect();
     const central = Math.abs(x - left - width / 2) <= width / 4 &&
       Math.abs(y - top - height / 2) <= height / 4;
     if (!central || Date.now() - start >= 400 || Math.hypot(dx, dy) >= 20) return;
-    randomize();
+    if (tapTimer === undefined) {
+      tapTimer = setTimeout(() => {
+        tapTimer = undefined;
+        randomize();
+        drawChart();
+      }, tapInterval);
+      return;
+    }
+    clearTap();
+    countIndex = (countIndex + 1) % counts.length;
   }
   drawChart();
 });
@@ -245,4 +283,3 @@ screen.addEventListener('contextmenu', event => {
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && $('menu').hidden) showMenu();
 });
-updateSettings();

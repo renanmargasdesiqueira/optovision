@@ -10,6 +10,8 @@ Protótipo de testes oftalmológicos para apresentação em TV. As letras, os n�
 - Deslize para cima para dificultar a leitura ou para baixo para facilitá-la. A cada mudança de acuidade, a nova linha de letras ou números é sorteada sem reutilizar símbolos da linha anterior.
 - Deslize para a direita para alternar o fundo preto e branco. Deslize para a esquerda para mostrar vermelho/verde, depois verde/vermelho e depois branco. Esses deslizes preservam a linha.
 - Toque no centro para embaralhar. Um toque duplo no centro muda a quantidade na sequência 5 → 3 → 1 → 5. Mantenha pressionado para voltar ao menu.
+- A escala inclui 28/800. Nesse nível, a linha pode exibir três ou um optótipo, conforme o espaço disponível e a calibração.
+- O dial astigmático apresenta 12 grupos de estrias radiais. A grade de Amsler apresenta 20 × 20 quadrículas e ponto central. Mantenha pressionado para voltar ao menu.
 - A fixação apresenta um ponto branco com diâmetro de 40 unidades do SVG, centralizado sobre fundo preto.
 
 ## Ishihara

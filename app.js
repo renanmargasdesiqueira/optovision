@@ -1,6 +1,11 @@
 const $ = id => document.getElementById(id);
 const formatAcuity = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const denominators = [400, 200, 160, 150, 125, 100, 80, 63, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12.5, 10];
+const largestAcuity = { numerator: 28, denominator: 800 };
+const acuities = [
+  largestAcuity,
+  ...[400, 200, 160, 150, 125, 100, 80, 63, 60, 50, 40, 32, 30, 25, 20, 16, 15, 12.5, 10]
+    .map(denominator => ({ numerator: 20, denominator })),
+];
 // Sloan letterforms drawn on a 5-unit grid with nominal 1-unit strokes.
 const sloan = {
   C: 'M4.665 1.25L3.799 1.75A1.5 1.5 0 1 0 3.799 3.25L4.665 3.75A2.5 2.5 0 1 1 4.665 1.25Z',
@@ -49,7 +54,7 @@ let symbols = [];
 let plateIndex = 0;
 let gesture;
 const counts = [5, 3, 1];
-const startingAcuity = denominators.indexOf(200);
+const startingAcuity = acuities.findIndex(({ denominator }) => denominator === 200);
 const tapInterval = 300;
 let presentation = 'normal';
 let acuityIndex = startingAcuity;
@@ -102,9 +107,12 @@ function optotype(mode, x, height, symbol) {
   return `<path data-optotype="${symbol}" d="${path}" ${style} transform="translate(${x} 540) rotate(${angle}) scale(${scale}) translate(-2.5 -2.5)"/>`;
 }
 
-function optotypeGroup(mode, height) {
-  const count = counts[countIndex];
+function optotypeGroup(mode, height, reduceCount) {
+  let count = counts[countIndex];
   const width = 1680;
+  if (reduceCount) {
+    while (count > 1 && height * (1 + (count - 1) * 1.1) > width) count -= 2;
+  }
   const availableSpacing = (width - height) / Math.max(1, count - 1);
   const spacing = Math.min(height * 2, availableSpacing);
   if (height > 900 || (count > 1 && spacing < height * 1.1)) return '';
@@ -113,17 +121,38 @@ function optotypeGroup(mode, height) {
   ).join('');
 }
 
+function drawDial() {
+  return Array.from({ length: 12 }, (_, index) => {
+    const hour = index + 1;
+    const angle = hour * Math.PI / 6;
+    const x = 960 + 443 * Math.sin(angle);
+    const y = 540 - 443 * Math.cos(angle);
+    return `<path d="M-12 -113V-386 M0 -113V-386 M12 -113V-386"
+      transform="translate(960 540) rotate(${hour * 30})" stroke="black" stroke-width="5"/>
+      <text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-size="40">${hour}</text>`;
+  }).join('');
+}
+
+function drawAmsler() {
+  const lines = Array.from({ length: 21 }, (_, index) => {
+    const offset = index * 36;
+    return `M${600 + offset} 180V900 M600 ${180 + offset}H1320`;
+  }).join(' ');
+  return `<path d="${lines}" stroke="black" stroke-width="3"/><circle cx="960" cy="540" r="9" fill="black"/>`;
+}
+
 function drawChart() {
   const mode = $('mode').value;
   const width = $('width').valueAsNumber;
   const distance = $('distance').valueAsNumber;
-  const denominator = denominators[acuityIndex];
+  const acuity = acuities[acuityIndex];
+  const { numerator, denominator } = acuity;
   const inverted = presentation === 'inverted';
   const duochrome = presentation === 'red-green' || presentation === 'green-red';
   const [left, right] = presentation === 'green-red' ? [green, red] : [red, green];
   const ink = inverted ? 'white' : 'black';
   const paper = inverted || mode === 'Fixação' ? 'black' : 'white';
-  const height = 2 * distance * 1000 * Math.tan(5 * denominator / 20 * Math.PI / 21600) * 1920 / (width * 10);
+  const height = 2 * distance * 1000 * Math.tan(5 * denominator / numerator * Math.PI / 21600) * 1920 / (width * 10);
   screen.style.background = duochrome ? `linear-gradient(to right, ${left} 50%, ${right} 50%)` : paper;
 
   let drawing = `<rect width="1920" height="1080" fill="${paper}"/>`;
@@ -132,18 +161,22 @@ function drawChart() {
     drawing += `<path d="M${960 - bar / 2} 540h${bar}m-${bar} -25v50m${bar} -50v50" stroke="${ink}" stroke-width="4"/><text x="960" y="610" text-anchor="middle" font-size="36" fill="${ink}">10 cm</text>`;
   } else if (mode === 'Fixação') {
     drawing += '<circle cx="960" cy="540" r="20" fill="white"/>';
+  } else if (mode === 'Dial astigmático') {
+    drawing += drawDial();
+  } else if (mode === 'Grade de Amsler') {
+    drawing += drawAmsler();
   } else {
     if (duochrome) {
       drawing = `<rect width="960" height="1080" fill="${left}"/><rect x="960" width="960" height="1080" fill="${right}"/>`;
     }
-    const glyphs = optotypeGroup(mode, height);
-    const decimal = 20 / denominator;
-    const logMAR = Math.log10(denominator / 20);
+    const glyphs = optotypeGroup(mode, height, acuity === largestAcuity);
+    const decimal = numerator / denominator;
+    const logMAR = Math.log10(denominator / numerator);
     drawing += `<g fill="${ink}" color="${ink}">
       ${glyphs || '<text x="960" y="540" text-anchor="middle" font-size="44">Optótipos grandes demais para a área calibrada. Reduza o tamanho.</text>'}
       <text id="acuity-label" x="1860" y="900" text-anchor="end" font-size="40">
-        <tspan x="1860" font-size="48">20/${String(denominator).replace('.', ',')}</tspan>
-        <tspan x="1860" dy="48">${formatAcuity.format(decimal)}</tspan>
+        <tspan x="1860" font-size="48">${numerator}/${String(denominator).replace('.', ',')}</tspan>
+        <tspan x="1860" dy="48">${acuity === largestAcuity ? decimal.toLocaleString('pt-BR', { minimumFractionDigits: 3 }) : formatAcuity.format(decimal)}</tspan>
         <tspan x="1860" dy="48">LogMAR ${formatAcuity.format(logMAR)}</tspan>
       </text>
     </g>`;
@@ -237,7 +270,7 @@ screen.addEventListener('pointerup', event => {
   if (!Object.hasOwn(modes, $('mode').value)) return;
   if (Math.abs(dy) > 30 && Math.abs(dy) > Math.abs(dx)) {
     clearTap();
-    const next = Math.max(0, Math.min(denominators.length - 1, acuityIndex + (dy < 0 ? 1 : -1)));
+    const next = Math.max(0, Math.min(acuities.length - 1, acuityIndex + (dy < 0 ? 1 : -1)));
     if (next === acuityIndex) return;
     acuityIndex = next;
     randomize(true);

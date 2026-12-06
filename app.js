@@ -50,6 +50,18 @@ const plate = $('plate');
 const plateCount = 24;
 let symbols = [];
 let plateIndex = 0;
+let stereoIndex = 0;
+const stereoMode = 'Visão 3D';
+const stereoPlates = [
+  { arcseconds: 1600, cell: 7 },
+  { arcseconds: 800, cell: 8 },
+  { arcseconds: 400, cell: 5 },
+  { arcseconds: 200, cell: 1 },
+  { arcseconds: 100, cell: 9 },
+  { arcseconds: 80, cell: 4 },
+  { arcseconds: 60, cell: 6 },
+  { arcseconds: 40, cell: 3 },
+];
 let gesture;
 const counts = [3, 5, 1];
 const maxCount = Math.max(...counts);
@@ -113,6 +125,7 @@ function effectiveWidth() {
 
 function updateCalibrationMenu() {
   const calibrating = $('mode').value === 'Calibração';
+  $('stereo-instructions').hidden = $('mode').value !== stereoMode;
   $('start').textContent = calibrating ? 'Exibir barra de 10 cm' : 'Iniciar apresentação';
   $('calibration-instructions').hidden = !calibrating;
   $('calibration-measurement').hidden = !calibrating || measuredBarWidth === undefined;
@@ -286,6 +299,103 @@ function drawChart() {
   chart.innerHTML = drawing;
 }
 
+function stereoHalfShift(arcseconds) {
+  const radians = arcseconds * Math.PI / (180 * 3600);
+  const distanceCm = $('distance').valueAsNumber * 100;
+  return distanceCm * Math.tan(radians / 2) * 1920 / effectiveWidth();
+}
+
+function drawStereoPlate() {
+  const { arcseconds, cell } = stereoPlates[stereoIndex];
+  const halfShift = stereoHalfShift(arcseconds);
+  const canvas = $('stereo-canvas');
+  const aspect = Math.max(1, screen.clientWidth / screen.clientHeight);
+  // Keep the calibration's 16:9 scale while extending the field to fill the screen.
+  canvas.width = 4 * Math.ceil(Math.max(1920, 1080 * aspect) / 4);
+  canvas.height = 4 * Math.ceil(Math.max(1080, 1920 / aspect) / 4);
+  const { width, height } = canvas;
+  const context = canvas.getContext('2d', { alpha: false });
+  const image = context.createImageData(width, height);
+  const dotSize = 4;
+  const padding = Math.ceil(halfShift / dotSize) + 1;
+  const columns = width / dotSize + 2 * padding;
+  const levels = new Uint8Array(columns * height / dotSize);
+
+  // Each plate keeps the same dot pattern with the same calibration.
+  let seed = Math.imul(stereoIndex + 1, 0x9e3779b9);
+  for (let i = 0; i < levels.length; i++) {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    levels[i] = (seed >>> 31) ? 244 : 62;
+  }
+
+  const mask = document.createElement('canvas');
+  mask.width = width;
+  mask.height = height;
+  const maskContext = mask.getContext('2d', { willReadFrequently: true });
+  const cellWidth = width / 3;
+  const cellHeight = height / 3;
+  const cellIndex = cell - 1;
+  const centerX = (cellIndex % 3 + 0.5) * cellWidth;
+  const centerY = (Math.floor(cellIndex / 3) + 0.5) * cellHeight;
+  const radius = Math.min(cellWidth, cellHeight) * 0.34;
+  const target = new Path2D();
+  target.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+
+  // Write both eye channels into one opaque frame. Only the disk gets
+  // disparity; the surrounding field always uses the same value in R and G.
+  for (const [channel, shift] of [[1, halfShift], [0, -halfShift]]) {
+    maskContext.clearRect(0, 0, width, height);
+    maskContext.setTransform(1, 0, 0, 1, shift, 0);
+    maskContext.fill(target);
+    maskContext.resetTransform();
+    const coverage = maskContext.getImageData(0, 0, width, height).data;
+    const sampleShift = Math.floor(-shift);
+    const fraction = -shift - sampleShift;
+    for (let y = 0; y < height; y++) {
+      const rowStart = Math.floor(y / dotSize) * columns + padding;
+      for (let x = 0; x < width; x++) {
+        const pixel = (y * width + x) * 4;
+        const base = levels[rowStart + Math.floor(x / dotSize)];
+        const alpha = coverage[pixel + 3] / 255;
+        const sample = x + sampleShift;
+        const from = levels[rowStart + Math.floor(sample / dotSize)];
+        const to = levels[rowStart + Math.floor((sample + 1) / dotSize)];
+        image.data[pixel + channel] = base + alpha * (from + fraction * (to - from) - base);
+        image.data[pixel + 2] = 142;
+        image.data[pixel + 3] = 255;
+      }
+    }
+  }
+  context.putImageData(image, 0, 0);
+  context.strokeStyle = '#27273b';
+  context.lineWidth = 5;
+  context.beginPath();
+  for (let i = 1; i < 3; i++) {
+    context.moveTo(i * cellWidth, 0);
+    context.lineTo(i * cellWidth, height);
+    context.moveTo(0, i * cellHeight);
+    context.lineTo(width, i * cellHeight);
+  }
+  context.stroke();
+
+  context.fillStyle = '#181829';
+  context.strokeStyle = '#fff';
+  context.lineWidth = 5;
+  context.lineJoin = 'round';
+  context.font = 'bold 80px system-ui';
+  context.textBaseline = 'top';
+  for (let i = 0; i < 9; i++) {
+    const x = (i % 3) * cellWidth + 20;
+    const y = Math.floor(i / 3) * cellHeight + 14;
+    context.strokeText(String(i + 1), x, y);
+    context.fillText(String(i + 1), x, y);
+  }
+
+  $('stereo-position').textContent = `${stereoIndex + 1} / ${stereoPlates.length} · ${arcseconds.toLocaleString('pt-BR')}″`;
+}
+
 plate.addEventListener('error', () => {
   if (!plate.hidden) $('plate-error').hidden = false;
 });
@@ -318,8 +428,9 @@ function showMenu() {
 $('start').onclick = () => {
   const mode = $('mode').value;
   const ishihara = mode === 'Ishihara';
+  const stereo = mode === stereoMode;
   const hasOptotypes = Object.hasOwn(modes, mode);
-  const fields = hasOptotypes ? ['distance', ...tvDimensions] : mode === 'Calibração' ? tvDimensions : [];
+  const fields = hasOptotypes || stereo ? ['distance', ...tvDimensions] : mode === 'Calibração' ? tvDimensions : [];
   const invalid = fields.find(id => !$(id).checkValidity());
   if (invalid) {
     $(invalid).reportValidity();
@@ -330,13 +441,21 @@ $('start').onclick = () => {
     $('bar-measurement').value = '';
     $('calibration-status').textContent = '';
   }
-  chart.toggleAttribute('hidden', ishihara);
+  chart.toggleAttribute('hidden', ishihara || stereo);
+  $('stereo-canvas').hidden = !stereo;
+  screen.classList.toggle('stereo', stereo);
+  $('stereo-position').hidden = !stereo;
+  $('stereo-rotate').hidden = !stereo;
   $('plate-error').hidden = true;
   plate.hidden = !ishihara;
   $('plate-number').hidden = !ishihara;
   if (ishihara) {
     screen.style.background = 'white';
     showPlate();
+  } else if (stereo) {
+    stereoIndex = 0;
+    screen.style.background = 'black';
+    drawStereoPlate();
   } else {
     presentation = 'normal';
     acuityIndex = startingAcuity;
@@ -375,6 +494,16 @@ screen.addEventListener('pointerup', event => {
   const dy = event.clientY - y;
   const mode = $('mode').value;
   const horizontalSwipe = Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy);
+  if (mode === stereoMode) {
+    if (horizontalSwipe && matchMedia('(orientation: landscape)').matches) {
+      const next = Math.max(0, Math.min(stereoPlates.length - 1, stereoIndex + (dx < 0 ? 1 : -1)));
+      if (next !== stereoIndex) {
+        stereoIndex = next;
+        drawStereoPlate();
+      }
+    }
+    return;
+  }
   if (mode === 'Ishihara') {
     if (horizontalSwipe) movePlate(dx < 0 ? 1 : -1);
     return;
@@ -459,4 +588,9 @@ async function keepScreenAwake() {
 document.addEventListener('visibilitychange', keepScreenAwake);
 document.addEventListener('click', keepScreenAwake);
 window.addEventListener('pageshow', keepScreenAwake);
+window.addEventListener('resize', () => {
+  if (!$('menu').hidden || $('mode').value !== stereoMode ||
+      !matchMedia('(orientation: landscape)').matches) return;
+  drawStereoPlate();
+});
 keepScreenAwake();

@@ -17,13 +17,46 @@ svg{width:100%;height:100%}
   --emblem-size:min(96px, 14vmin);
   position:absolute;
   top:max(8px, env(safe-area-inset-top));
-  width:var(--emblem-size);
+  width:auto;
   height:var(--emblem-size);
-  object-fit:contain;
   pointer-events:none;
 }
-.test-emblem--army{left:max(8px, env(safe-area-inset-left));object-position:left top}
-.test-emblem--cemavex{right:max(8px, env(safe-area-inset-right));object-position:right top}
+/* Each clip follows the original emblem silhouette and preserves its interior artwork. */
+.test-emblem--army{
+  left:max(8px, env(safe-area-inset-left));
+  clip-path:polygon(
+    49.86% 0.16%, 56.79% 8.52%, 57.06% 17.68%, 61.22% 13.34%, 70.36% 10.93%,
+    72.85% 16.88%, 82.55% 17.52%, 81.99% 22.35%, 92.24% 25.40%, 89.75% 31.03%,
+    97.23% 34.08%, 94.18% 38.91%, 99.45% 42.60%, 94.74% 46.95%, 99.45% 51.13%,
+    94.18% 55.47%, 97.51% 59.81%, 90.03% 63.34%, 92.52% 68.65%, 81.99% 70.90%,
+    83.10% 76.53%, 72.85% 77.17%, 69.53% 83.76%, 55.96% 81.51%, 55.12% 93.73%,
+    57.62% 95.02%, 57.34% 96.62%, 54.29% 97.91%, 52.35% 99.52%, 49.58% 100.00%,
+    46.81% 99.52%, 44.88% 97.91%, 42.11% 96.78%, 42.11% 95.02%, 44.04% 93.57%,
+    43.49% 81.51%, 29.92% 83.76%, 27.15% 77.49%, 16.62% 76.69%, 17.73% 70.90%,
+    7.76% 68.49%, 9.70% 63.34%, 2.22% 59.97%, 5.54% 55.47%, 0.28% 51.13%,
+    5.26% 47.11%, 0.00% 42.28%, 5.54% 38.91%, 2.22% 33.92%, 9.70% 30.71%,
+    7.48% 25.72%, 17.73% 22.51%, 16.62% 17.52%, 26.87% 17.04%, 29.09% 10.93%,
+    37.95% 13.34%, 42.94% 17.68%, 42.66% 8.52%
+  );
+}
+.test-emblem--cemavex{
+  right:max(8px, env(safe-area-inset-right));
+  clip-path:polygon(
+    2.00% 0.48%, 98.00% 0.48%, 99.33% 2.40%, 99.33% 69.71%, 97.33% 76.44%,
+    93.33% 82.69%, 86.67% 88.94%, 78.67% 93.27%, 68.67% 97.12%, 59.33% 99.04%,
+    50.00% 100.00%, 40.00% 99.04%, 31.33% 97.12%, 21.33% 93.75%, 13.33% 88.94%,
+    7.33% 83.65%, 3.33% 77.40%, 1.33% 70.19%, 0.67% 2.40%
+  );
+}
+#stereo-canvas{position:absolute;inset:0;width:100%;height:100%}
+#stereo-position,#stereo-rotate{position:absolute;color:white;background:#111;padding:6px 10px;pointer-events:none}
+#stereo-position{bottom:0;right:0;font:11px/1 system-ui;padding:2px 3px;white-space:nowrap}
+#stereo-rotate{display:none;text-align:center}
+#screen.stereo .test-emblem{display:none}
+@media (orientation:portrait){
+  #screen.stereo #stereo-canvas,#screen.stereo #stereo-position{visibility:hidden}
+  #screen.stereo #stereo-rotate{display:block}
+}
 #plate{position:absolute;width:90%;height:76%;object-fit:contain}
 #plate-error{position:absolute;max-width:85%;text-align:center;background:white;color:#111}
 #plate-number{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));padding:4px 8px}
@@ -41,6 +74,9 @@ small{display:block;color:#555}
 <body>
 <div id="screen">
 <svg id="chart" viewBox="0 0 1920 1080"></svg>
+<canvas id="stereo-canvas" width="1920" height="1080" hidden></canvas>
+<output id="stereo-position" aria-live="polite" hidden></output>
+<p id="stereo-rotate" hidden>Gire o iPhone para a horizontal para ver a prancha.</p>
 <img id="plate" alt="" draggable="false" hidden>
 <p id="plate-error" role="status" hidden>Falha ao carregar esta prancha. Deslize lateralmente para continuar.</p>
 <output id="plate-number" aria-live="polite" hidden></output>
@@ -67,12 +103,14 @@ small{display:block;color:#555}
 <option>Figuras</option>
 <option>E direcional</option>
 <option>Fixação</option>
-<option>Ishihara</option>
 <option>Dial astigmático</option>
 <option>Grade de Amsler</option>
+<option>Ishihara</option>
+<option>Visão 3D</option>
 <option>Calibração</option>
 </select>
 </label>
+<p id="stereo-instructions" hidden>Use a lente vermelha no olho direito e a verde no esquerdo. Calibre na TV com o iPhone na horizontal e informe a distância do paciente. Identifique em qual casa aparece um círculo em relevo. Deslize para a esquerda para avançar ou para a direita para voltar. Mantenha pressionado para abrir o menu.</p>
 <p id="calibration-instructions" hidden>Com o iPhone na horizontal e espelhando a tela, exiba a barra e meça na TV a distância entre as duas marcas verticais. Depois mantenha a tela pressionada para voltar e digitar a medida.</p>
 <button id="start" type="button">Iniciar apresentação</button>
 <form id="calibration-measurement" hidden>
@@ -95,6 +133,6 @@ small{display:block;color:#555}
 <p>Informe a largura e a altura da tela em centímetros e selecione <strong>Calibração</strong>. Após aplicar a medida da barra, exiba-a novamente para confirmar que ela mede 10 cm na TV.</p>
 <small>Protótipo não validado clinicamente. Letras, números e figuras demonstrativos.</small>
 </section>
-<script src="./app.js?v=4" defer></script>
+<script src="./app.js?v=visao-3d-tabuleiro-7" defer></script>
 </body>
 </html>

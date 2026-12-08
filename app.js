@@ -65,7 +65,7 @@ const stereoPlates = [
 let gesture;
 const counts = [3, 5, 1];
 const maxCount = Math.max(...counts);
-const startingAcuity = acuities.findIndex(({ denominator }) => denominator === 200);
+const startingAcuity = acuities.findIndex(({ denominator }) => denominator === 60);
 const tapInterval = 300;
 let presentation = 'normal';
 let acuityIndex = startingAcuity;
@@ -307,10 +307,7 @@ function stereoHalfShift(arcseconds) {
 
 function drawStereoPlate() {
   const { arcseconds, cell } = stereoPlates[stereoIndex];
-  const halfShift = stereoHalfShift(arcseconds);
-  // Keep the red-eye texture untouched at 40″, including inside the target.
-  const redShift = arcseconds === 40 ? 0 : -halfShift;
-  const greenShift = redShift + 2 * halfShift;
+  const disparity = 2 * stereoHalfShift(arcseconds);
   const canvas = $('stereo-canvas');
   const calibrationScale = Math.min(screen.clientWidth / 1920, screen.clientHeight / 1080);
   // The side margins reduce the field of view while preserving the calibrated scale.
@@ -320,7 +317,7 @@ function drawStereoPlate() {
   const context = canvas.getContext('2d', { alpha: false });
   const image = context.createImageData(width, height);
   const dotSize = 4;
-  const padding = Math.ceil(greenShift / dotSize) + 1;
+  const padding = Math.ceil(disparity / dotSize) + 1;
   const columns = width / dotSize + 2 * padding;
   const levels = new Uint8Array(columns * height / dotSize);
 
@@ -330,8 +327,14 @@ function drawStereoPlate() {
     seed ^= seed << 13;
     seed ^= seed >>> 17;
     seed ^= seed << 5;
-    levels[i] = (seed >>> 31) ? 244 : 62;
+    levels[i] = (seed >>> 31) ? 230 : 76;
   }
+
+  // Smooth the entire field equally in both eyes before applying a fractional
+  // shift, so the disk is less likely to look blurrier than its surroundings.
+  const dotAt = (row, x) => levels[row + Math.floor(x / dotSize)];
+  const textureAt = (row, x) =>
+    (dotAt(row, x - 1) + 2 * dotAt(row, x) + dotAt(row, x + 1)) / 4;
 
   const mask = document.createElement('canvas');
   mask.width = width;
@@ -344,31 +347,27 @@ function drawStereoPlate() {
   const centerY = (Math.floor(cellIndex / 3) + 0.5) * cellHeight;
   const radius = Math.min(cellWidth, cellHeight) * 0.34;
   const target = new Path2D();
+  // Encode the disk only in the green image. A single circular mask avoids
+  // the two displaced silhouettes that can show through imperfect filters.
   target.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-
-  // Write both eye channels into one opaque frame. Only the disk gets
-  // disparity; the surrounding field always uses the same value in R and G.
-  for (const [channel, shift] of [[1, greenShift], [0, redShift]]) {
-    maskContext.clearRect(0, 0, width, height);
-    maskContext.setTransform(1, 0, 0, 1, shift, 0);
-    maskContext.fill(target);
-    maskContext.resetTransform();
-    const coverage = maskContext.getImageData(0, 0, width, height).data;
-    const sampleShift = Math.floor(-shift);
-    const fraction = -shift - sampleShift;
-    for (let y = 0; y < height; y++) {
-      const rowStart = Math.floor(y / dotSize) * columns + padding;
-      for (let x = 0; x < width; x++) {
-        const pixel = (y * width + x) * 4;
-        const base = levels[rowStart + Math.floor(x / dotSize)];
-        const alpha = coverage[pixel + 3] / 255;
-        const sample = x + sampleShift;
-        const from = levels[rowStart + Math.floor(sample / dotSize)];
-        const to = levels[rowStart + Math.floor((sample + 1) / dotSize)];
-        image.data[pixel + channel] = base + alpha * (from + fraction * (to - from) - base);
-        image.data[pixel + 2] = 142;
-        image.data[pixel + 3] = 255;
-      }
+  maskContext.fill(target);
+  const coverage = maskContext.getImageData(0, 0, width, height).data;
+  const sampleShift = Math.floor(-disparity);
+  const fraction = -disparity - sampleShift;
+  for (let y = 0; y < height; y++) {
+    const rowStart = Math.floor(y / dotSize) * columns + padding;
+    for (let x = 0; x < width; x++) {
+      const pixel = (y * width + x) * 4;
+      const red = textureAt(rowStart, x);
+      const sample = x + sampleShift;
+      const from = textureAt(rowStart, sample);
+      const to = textureAt(rowStart, sample + 1);
+      const alpha = coverage[pixel + 3] / 255;
+      const green = red + alpha * (from + fraction * (to - from) - red);
+      image.data[pixel] = red;
+      image.data[pixel + 1] = green;
+      image.data[pixel + 2] = 142;
+      image.data[pixel + 3] = 255;
     }
   }
   context.putImageData(image, 0, 0);

@@ -48,7 +48,7 @@ svg{width:100%;height:100%}
     7.33% 83.65%, 3.33% 77.40%, 1.33% 70.19%, 0.67% 2.40%
   );
 }
-#screen.stereo{--stereo-side-margin:5%}
+#screen.stereo{--stereo-side-margin:6%}
 #stereo-canvas{position:absolute;top:0;left:var(--stereo-side-margin);width:calc(100% - 2 * var(--stereo-side-margin));height:100%}
 #stereo-position,#stereo-rotate{position:absolute;color:white;background:#111;padding:6px 10px;pointer-events:none}
 #stereo-position{bottom:0;right:var(--stereo-side-margin);font:11px/1 system-ui;padding:2px 3px;white-space:nowrap}
@@ -123,7 +123,7 @@ small{display:block;color:#555}
 <p id="calibration-status" role="status" hidden></p>
 <h3>Comandos</h3>
 <p>Gire o iPhone para a horizontal.</p>
-<p>Para optótipos, a apresentação começa em 20/200 com três símbolos.</p>
+<p>Para optótipos, a apresentação começa em 20/60 com três símbolos.</p>
 <p>Deslize para cima para facilitar a leitura e para baixo para dificultá-la. Cada mudança de acuidade sorteia outra linha.</p>
 <p>Deslize para a direita para alternar entre fundo preto e branco. Deslize para a esquerda para alternar entre vermelho à esquerda, verde à esquerda e fundo branco.</p>
 <p>Toque uma vez no centro para embaralhar. Toque duas vezes no centro para alternar entre três, cinco e um optótipo.</p>
@@ -134,6 +134,6 @@ small{display:block;color:#555}
 <p>Informe a largura e a altura da tela em centímetros e selecione <strong>Calibração</strong>. Após aplicar a medida da barra, exiba-a novamente para confirmar que ela mede 10 cm na TV.</p>
 <small>Protótipo não validado clinicamente. Letras, números e figuras demonstrativos.</small>
 </section>
-<script src="./app.js?v=visao-3d-40-teste" defer></script>
+<script src="./app.js?v=visao-3d-paleta-uniforme" defer></script>
 </body>
 </html>

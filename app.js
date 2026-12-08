@@ -309,10 +309,10 @@ function drawStereoPlate() {
   const { arcseconds, cell } = stereoPlates[stereoIndex];
   const halfShift = stereoHalfShift(arcseconds);
   const canvas = $('stereo-canvas');
-  const aspect = Math.max(1, screen.clientWidth / screen.clientHeight);
-  // Keep the calibration's 16:9 scale while extending the field to fill the screen.
-  canvas.width = 4 * Math.ceil(Math.max(1920, 1080 * aspect) / 4);
-  canvas.height = 4 * Math.ceil(Math.max(1080, 1920 / aspect) / 4);
+  const calibrationScale = Math.min(screen.clientWidth / 1920, screen.clientHeight / 1080);
+  // The side margins reduce the field of view while preserving the calibrated scale.
+  canvas.width = 4 * Math.ceil(canvas.clientWidth / calibrationScale / 4);
+  canvas.height = 4 * Math.ceil(canvas.clientHeight / calibrationScale / 4);
   const { width, height } = canvas;
   const context = canvas.getContext('2d', { alpha: false });
   const image = context.createImageData(width, height);
@@ -380,17 +380,17 @@ function drawStereoPlate() {
   }
   context.stroke();
 
-  context.fillStyle = '#181829';
-  context.strokeStyle = '#fff';
-  context.lineWidth = 5;
-  context.lineJoin = 'round';
-  context.font = 'bold 80px system-ui';
-  context.textBaseline = 'top';
+  const numberTileSize = 90;
+  context.font = 'bold 76px system-ui';
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
   for (let i = 0; i < 9; i++) {
     const x = (i % 3) * cellWidth + 20;
     const y = Math.floor(i / 3) * cellHeight + 14;
-    context.strokeText(String(i + 1), x, y);
-    context.fillText(String(i + 1), x, y);
+    context.fillStyle = '#fff';
+    context.fillRect(x, y, numberTileSize, numberTileSize);
+    context.fillStyle = '#000';
+    context.fillText(String(i + 1), x + numberTileSize / 2, y + numberTileSize / 2);
   }
 
   $('stereo-position').textContent = `${stereoIndex + 1} / ${stereoPlates.length} · ${arcseconds.toLocaleString('pt-BR')}″`;

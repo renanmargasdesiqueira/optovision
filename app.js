@@ -308,6 +308,9 @@ function stereoHalfShift(arcseconds) {
 function drawStereoPlate() {
   const { arcseconds, cell } = stereoPlates[stereoIndex];
   const halfShift = stereoHalfShift(arcseconds);
+  // Keep the red-eye texture untouched at 40″, including inside the target.
+  const redShift = arcseconds === 40 ? 0 : -halfShift;
+  const greenShift = redShift + 2 * halfShift;
   const canvas = $('stereo-canvas');
   const calibrationScale = Math.min(screen.clientWidth / 1920, screen.clientHeight / 1080);
   // The side margins reduce the field of view while preserving the calibrated scale.
@@ -317,7 +320,7 @@ function drawStereoPlate() {
   const context = canvas.getContext('2d', { alpha: false });
   const image = context.createImageData(width, height);
   const dotSize = 4;
-  const padding = Math.ceil(halfShift / dotSize) + 1;
+  const padding = Math.ceil(greenShift / dotSize) + 1;
   const columns = width / dotSize + 2 * padding;
   const levels = new Uint8Array(columns * height / dotSize);
 
@@ -345,7 +348,7 @@ function drawStereoPlate() {
 
   // Write both eye channels into one opaque frame. Only the disk gets
   // disparity; the surrounding field always uses the same value in R and G.
-  for (const [channel, shift] of [[1, halfShift], [0, -halfShift]]) {
+  for (const [channel, shift] of [[1, greenShift], [0, redShift]]) {
     maskContext.clearRect(0, 0, width, height);
     maskContext.setTransform(1, 0, 0, 1, shift, 0);
     maskContext.fill(target);

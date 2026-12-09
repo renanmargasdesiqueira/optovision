@@ -596,3 +596,48 @@ window.addEventListener('resize', () => {
   drawStereoPlate();
 });
 keepScreenAwake();
+
+
+// Request a genuine landscape lock, where the browser permits it.
+// Safari on iPhone may reject or lack this API; the portrait guard then
+// pauses the presentation instead of changing the calibrated optotype size.
+const landscapeQuery = matchMedia('(orientation: landscape)');
+let orientationLockPending = false;
+let orientationLocked = false;
+async function maintainLandscape() {
+  const orientation = window.screen.orientation;
+  if (!orientation?.lock || orientationLockPending || orientationLocked ||
+      document.visibilityState !== 'visible') return;
+  orientationLockPending = true;
+  try {
+    await orientation.lock('landscape');
+    orientationLocked = true;
+  } catch {
+    // Retry on the next interaction or return to the app.
+  } finally {
+    orientationLockPending = false;
+  }
+}
+function onLandscapeChange() {
+  if (!landscapeQuery.matches) {
+    orientationLocked = false;
+    if (gesture) {
+      clearTimeout(gesture.timer);
+      gesture = undefined;
+    }
+    clearTap();
+    maintainLandscape();
+  }
+}
+landscapeQuery.addEventListener('change', onLandscapeChange);
+document.addEventListener('pointerdown', maintainLandscape, { capture: true });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') orientationLocked = false;
+  else maintainLandscape();
+});
+window.addEventListener('pageshow', maintainLandscape);
+document.addEventListener('fullscreenchange', () => {
+  orientationLocked = false;
+  maintainLandscape();
+});
+maintainLandscape();

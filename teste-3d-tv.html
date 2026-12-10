@@ -98,6 +98,7 @@ small{display:block;color:#555}
 </div>
 <section id="menu">
 <h1>OptoVision · Teste 3D na TV</h1>
+<small>Revisão 2 · Ajuste em 100″, 80″ e 60″</small>
 <small>Aplicativo experimental de testes oftalmológicos</small>
 <label>Distância do paciente (m)
 <input id="distance" type="number" required value="5" min="0.5" max="20" step="0.1">
@@ -123,11 +124,11 @@ small{display:block;color:#555}
 <option>Calibração</option>
 </select>
 </label>
-<label id="stereo-tv-profile-label">Perfil para as pranchas de 80″, 60″ e 40″
+<label id="stereo-tv-profile-label">Perfil para as pranchas de 100″, 80″, 60″ e 40″
 <select id="stereo-tv-profile">
-<option value="0.65">Experimental · redução moderada do contraste verde</option>
-<option value="0.45">Experimental · redução maior do contraste verde</option>
-<option value="1">Original · comparação</option>
+<option value="moderate">Experimental · redução moderada do contraste verde</option>
+<option value="strong">Experimental · redução maior do contraste verde</option>
+<option value="original">Original · comparação</option>
 </select>
 </label>
 <p id="stereo-instructions" hidden>Use a lente vermelha no olho direito e a verde no esquerdo. Calibre na TV com o iPhone na horizontal e informe a distância do paciente. Identifique em qual casa aparece um círculo em relevo. Deslize para a esquerda para avançar ou para a direita para voltar. Mantenha pressionado para abrir o menu.</p>
@@ -462,6 +463,14 @@ function stereoHalfShift(arcseconds) {
   return distanceCm * Math.tan(radians / 2) * 1920 / effectiveWidth();
 }
 
+function stereoGreenContrast(arcseconds, profile) {
+  if (profile === 'original' || arcseconds > 100) return 1;
+  const strong = profile === 'strong';
+  // Keep the first trial's settings at 40 arcseconds for both profiles.
+  if (arcseconds === 40) return strong ? 0.45 : 0.65;
+  return strong ? 0.25 : 0.40;
+}
+
 function drawStereoPlate() {
   const { arcseconds, cell } = stereoPlates[stereoIndex];
   const disparity = 2 * stereoHalfShift(arcseconds);
@@ -473,7 +482,7 @@ function drawStereoPlate() {
   const { width, height } = canvas;
   const context = canvas.getContext('2d', { alpha: false });
   const image = context.createImageData(width, height);
-  const greenContrast = arcseconds <= 80 ? Number($('stereo-tv-profile').value) : 1;
+  const greenContrast = stereoGreenContrast(arcseconds, $('stereo-tv-profile').value);
   const experimental = greenContrast < 1;
   const dotSize = 4;
   const padding = Math.ceil(disparity / dotSize) + 1;
